@@ -229,6 +229,7 @@ h1, h2, h3, .logo, .primary { font-family: var(--display); font-weight: 400; }
 .why .down b { color: #b92a17; }
 
 /* 풀이 글. 양쪽 끝을 맞춘다. 단어째로 줄을 바꾸면 사이가 벌어지므로 책처럼 글자에서 바꾼다 */
+/* 양쪽 맞춤이라 줄이 어느 글자에서나 바뀌어야 한다. 글자를 묶으면(nowrap, keep-all, text-wrap) 윗줄이 비고 띄어쓰기가 벌어진다 */
 .lines .read { margin: 6px 0 0; line-height: 1.7; text-align: justify; word-break: normal; line-break: strict; }
 .lines .read b { font-weight: 700; }
 /* 한마디는 짧아서 단어째로 넘긴다. 글자에서 끊으면 '요.'만 다음 줄에 남는다 */
@@ -294,4 +295,3 @@ h1, h2, h3, .logo, .primary { font-family: var(--display); font-weight: 400; }
 .roles li:first-child { border-top: 0; }
 .roles span { color: var(--soft); font-size: 15px; }
 .roles .tag { justify-self: end; }
-.nb { white-space: nowrap; }
