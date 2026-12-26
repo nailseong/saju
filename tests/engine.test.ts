@@ -1,4 +1,6 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { allShareCards, shareCrowd, shareMatch, shareMe, sharePage, shareWorry, shareYear } from '../src/share'
 // @ts-expect-error 타입 선언이 없는 검증용 라이브러리
 import { Solar } from 'lunar-javascript'
 import { EMPTY, parseBirth, readSaju } from '../src/birth'
@@ -220,5 +222,25 @@ describe('입력 해석', () => {
   })
   it('조사', () => {
     expect([josa('불', '이/가'), josa('쇠', '이/가')]).toEqual(['불이', '쇠가'])
+  })
+})
+
+describe('공유 페이지', () => {
+  const cards = allShareCards(2026)
+  it('id가 겹치지 않고 그림이 모두 있다', () => {
+    expect(new Set(cards.map((c) => c.id)).size).toBe(cards.length)
+    for (const image of new Set(cards.map((c) => c.image))) {
+      const png = readFileSync(`public/og/${image}.png`)
+      expect([png.readUInt32BE(16), png.readUInt32BE(20)], image).toEqual([1200, 600])
+    }
+  })
+  it('화면에서 만드는 카드는 모두 페이지가 있다', () => {
+    const ids = new Set(cards.map((c) => c.id))
+    for (const c of [shareMe(9, true), shareYear(2027, 9, true), shareCrowd(100, 2027), shareWorry(5, 1), shareWorry(null, 0), shareMatch(null), shareMatch('union')]) expect(ids.has(c.id), c.id).toBe(true)
+  })
+  it('따옴표가 든 제목도 안전하게 들어간다', () => {
+    const html = sharePage(shareMe(0, false), 'https://x.test/')
+    expect(html).toContain('og:title" content="나는 &quot;부러지느니 천천히 자라는 대파&quot;"')
+    expect(html).toContain('https://x.test/og/me-0.png')
   })
 })

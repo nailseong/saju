@@ -7,6 +7,7 @@ import { branchElement, stemElement, tenGodOfBranch, yearPillar } from '../engin
 import {
   BOND_TEXT, LOVE_ME, LOVE_STAR, LOVE_STYLE, LOVE_TIP, LOVE_YEAR, MATCH_DAY, WORK_PLACE, WORK_STYLE, WORK_YEAR, WORRIES, matchWord,
 } from '../flavors'
+import { shareLove, shareMatch, shareWork, shareWorry } from '../share'
 import { Cup } from './Cup'
 import { BirthForm } from './Home'
 import { DoDont, useShare, type Props } from './Result'
@@ -19,11 +20,12 @@ function yearGroups(r: Reading): number[] {
 
 export function Love({ r, onShare }: Props) {
   const { chart, traits, gender, say } = r
-  const style = LOVE_STYLE[tenGodOfBranch(traits.me, chart.day.b)]
+  const god = tenGodOfBranch(traits.me, chart.day.b)
+  const style = LOVE_STYLE[god]
   const tip = LOVE_TIP[stemElement(traits.me)]
   // 전통 이론에서 인연으로 보는 기운: 여자는 관성, 남자는 재성
   const star = gender !== '' && yearGroups(r).includes(gender === 'f' ? 3 : 2)
-  useShare(onShare, `내 연애 스타일은 "${style.title}"래. 너는?`)
+  useShare(onShare, shareLove(god))
   return (
     <>
       <section className="intro">
@@ -42,9 +44,10 @@ export function Love({ r, onShare }: Props) {
 
 export function Work({ r, onShare }: Props) {
   const { chart, traits, say } = r
-  const style = WORK_STYLE[tenGodOfBranch(traits.me, chart.month.b)]
+  const god = tenGodOfBranch(traits.me, chart.month.b)
+  const style = WORK_STYLE[god]
   const now = WORK_YEAR[yearGroups(r)[0]][+traits.strong]
-  useShare(onShare, `일할 때 나는 "${style.title}"래. 너는?`)
+  useShare(onShare, shareWork(god))
   return (
     <>
       <section className="intro">
@@ -65,8 +68,9 @@ export function Worry({ r, onShare }: Props) {
   const [pick, setPick] = useState<number | null>(null)
   const w = pick === null ? null : WORRIES[pick]
   const mine = w ? r.traits.counts[(stemElement(r.traits.me) + w.group) % 5] - (w.group === 0 ? 1 : 0) : 0 // 나 자신은 빼고 센다
-  const answer = w && w.now[+yearGroups(r).includes(w.group)]
-  useShare(onShare, w && answer ? `"${w.q}" 물어봤더니 "${answer.title}"래. 너도 물어봐.` : '고민을 고르면 사주로 짧게 답해줘. 너도 물어봐.')
+  const now = w && yearGroups(r).includes(w.group) ? 1 : 0
+  const answer = w && w.now[now]
+  useShare(onShare, shareWorry(pick, now))
   return (
     <>
       <section className="intro">
@@ -94,7 +98,7 @@ export function MatchView({ r, onShare }: Props) {
   const f = friend && p?.ok ? readSaju(p.solar, p.time, undefined, friend) : null
   const m = f && matchOf(r, f)
   const [a, b] = [r, f].map((x) => x && STEM_TEXT[x.traits.me].topping)
-  useShare(onShare, m ? `우리 궁합 ${m.score}점! ${a}랑 ${josa(b!, '은/는')} "${BOND_TEXT[m.bond].title}"래.` : '우리 궁합 몇 점인지 보자. 너도 생일 넣어봐.')
+  useShare(onShare, shareMatch(m && m.bond))
   if (!f || !m) {
     return (
       <>

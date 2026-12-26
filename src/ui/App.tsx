@@ -5,6 +5,7 @@ import { todayInSeoul } from '../engine/calendar'
 import { fortuneYear } from '../engine/fortune'
 import { stemElement } from '../engine/saju'
 import { FLAVORS, flavorOf, type Tab } from '../flavors'
+import type { ShareCard } from '../share'
 import { Cup, Kettle, ShareIcon } from './Cup'
 import { Love, MatchView, Work, Worry } from './Extra'
 import { BirthPage, Menu } from './Home'
@@ -24,7 +25,7 @@ export function App() {
   const [birth, setBirth] = useState<BirthInput | null>(loadBirth)
   const [route, setRoute] = useState<Route>(readRoute)
   const [pouring, setPouring] = useState<Tab | null>(null)
-  const [shareText, setShareText] = useState('')
+  const [card, setCard] = useState<ShareCard | null>(null)
 
   useEffect(() => {
     const sync = () => setRoute(readRoute())
@@ -63,13 +64,13 @@ export function App() {
         <a className="logo" href="#">한컵사주</a>
         <a className="again" href="#">다른 맛 고르기</a>
       </header>
-      <main key={tab} className="result"><View r={reading} onShare={setShareText} /></main>
-      <ShareBar text={shareText} />
+      <main key={tab} className="result"><View r={reading} onShare={setCard} /></main>
+      {card && <ShareBar card={card} />}
     </div>
   )
 }
 
-function ShareBar({ text }: { text: string }) {
+function ShareBar({ card }: { card: ShareCard }) {
   const [state, setState] = useState('')
   useEffect(() => {
     if (!state) return
@@ -77,14 +78,15 @@ function ShareBar({ text }: { text: string }) {
     return () => clearTimeout(id)
   }, [state])
   const share = async () => {
-    const url = location.origin + location.pathname
+    // 문구를 따로 넘기면 카톡에서 말풍선이 둘로 나뉜다. 링크만 보내고 문구는 미리보기 카드가 보여준다
+    const url = new URL(`${import.meta.env.BASE_URL}s/${card.id}.html`, location.origin).href
     if (navigator.share) {
-      try { await navigator.share({ text, url }) } catch { /* 공유 창을 닫은 경우 */ }
+      try { await navigator.share({ url }) } catch { /* 공유 창을 닫은 경우 */ }
       return
     }
     try {
-      await navigator.clipboard.writeText(`${text} ${url}`)
-      setState('복사했어요. 친구에게 붙여넣으세요')
+      await navigator.clipboard.writeText(url)
+      setState('링크를 복사했어요')
     } catch {
       setState('복사가 안 됐어요')
     }

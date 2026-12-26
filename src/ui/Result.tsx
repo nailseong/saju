@@ -8,11 +8,12 @@ import {
   SAMJAE_TEXT, SEASONS, STEM_TEXT, YEAR_COLORS, YEAR_TEXT, balanceText, josa, meetText, scoreWord,
 } from '../content'
 import { Cup } from './Cup'
+import { shareCrowd, shareMe, shareYear, type ShareCard } from '../share'
 import { Radar } from './Radar'
 
-export type Props = { r: Reading; onShare: (text: string) => void }
-/** 공유 문구를 화면 아래 공유 버튼에 알려준다 */
-export const useShare = (onShare: (text: string) => void, text: string) => useEffect(() => onShare(text), [onShare, text])
+export type Props = { r: Reading; onShare: (card: ShareCard) => void }
+/** 이 화면의 공유 카드를 아래 공유 버튼에 알려준다 */
+export const useShare = (onShare: Props['onShare'], card: ShareCard) => useEffect(() => onShare(card), [onShare, card.id])
 
 export const DoDont = ({ yes, no }: { yes: string; no: string }) => (
   <dl className="dodont">
@@ -25,7 +26,7 @@ export function Me({ r, onShare }: Props) {
   const { chart, traits } = r
   const text = STEM_TEXT[traits.me]
   const lack = traits.lacking[0]
-  useShare(onShare, `나는 "${text.title[+traits.strong]}"래. 너는 무슨 토핑이야?`)
+  useShare(onShare, shareMe(traits.me, traits.strong))
   const advice = ADVICE[traits.me][+traits.strong]
   const pillars: [string, Pillar | null][] = [['시', chart.hour], ['일', chart.day], ['월', chart.month], ['연', chart.year]]
   return (
@@ -110,7 +111,7 @@ export function Year({ r, onShare }: Props) {
   const { fortune: f, traits, say } = r
   const yp = yearPillar(r.year)
   const text = YEAR_TEXT[f.god][+traits.strong]
-  useShare(onShare, `내 ${r.year}년은 ${f.score}점, "${text.title}"래. 너는?`)
+  useShare(onShare, shareYear(r.year, f.god, traits.strong))
   return (
     <>
       <section className="intro">
@@ -194,7 +195,7 @@ export function Crowd({ r, onShare }: Props) {
   const { lens, setLens, names, cohort } = useCohort(r)
   const { chart, traits, fortune, birthYear, say } = r
   const rank = cohort && rankOf(cohort)
-  useShare(onShare, rank ? `${KINDS[lens]} 100명 중에 내 ${r.year}년 운세가 ${rank}번째래. 너는 몇 번째야?` : `내 ${r.year}년 운세는 ${fortune.score}점이래. 너는?`)
+  useShare(onShare, rank ? shareCrowd(rank, r.year) : shareYear(r.year, fortune.god, traits.strong))
   const common: Record<Lens, string> = {
     age: AGE_TEXT[(((birthYear - 4) % 10) + 10) % 10 >> 1],
     animal: [ANIMAL_YEAR_TEXT[relationOf(chart.year.b, yearPillar(r.year).b)], SAMJAE_TEXT[samjaeOf(chart.year.b, r.year)]].join(' '),
