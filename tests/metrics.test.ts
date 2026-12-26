@@ -9,7 +9,7 @@ const visit = (u: string, min: number, p: Row['p'] = {}) => row(u, min, 'visit',
 // a: 혼자 보고 친구에게 물어본다. b: 그 링크로 와서 결과를 보고 되돌려 보낸다. a가 연다. c: 생일 화면에서 나간다
 const story = [
   visit('a', 0), row('a', 1, 'form', { tab: 'me' }), row('a', 2, 'submit', { tab: 'me', timed: true, gender: false }), row('a', 3, 'result', { tab: 'me', by: 'self' }),
-  row('a', 4, 'leave', { tab: 'me', sec: 30, depth: 100 }), row('a', 4, 'compare_view', { tab: 'me' }), row('a', 4, 'recipe_view', { tab: 'me' }),
+  row('a', 4, 'leave', { tab: 'me', sec: 30, depth: 100 }), row('a', 4, 'compare_view', { tab: 'me' }), row('a', 4, 'recipe_view', { tab: 'me' }), row('b', 13, 'deep_view', { tab: 'match' }),
   row('a', 5, 'share_tap', { tab: 'match', kind: 'ask', ref: 'r1' }), row('a', 5, 'share_done', { tab: 'match', kind: 'ask', ref: 'r1' }),
   visit('a', 6, { src: 'share', ref: 'r1', codes: 1, fresh: false }), // 자기 링크를 눌러봄
   visit('b', 10, { src: 'share', ref: 'r1', codes: 1 }), row('b', 11, 'form', { tab: 'match', invited: true }), row('b', 12, 'submit', { tab: 'match', timed: false }),
@@ -31,6 +31,7 @@ describe('어드민 지표', () => {
   })
   it('먹는 법 카드를 본 사람을 센다', () => {
     expect(r.tabs.find((t) => t.id === 'me')!.recipe).toBe(1)
+    expect(r.tabs.find((t) => t.id === 'match')!.deep).toBe(1)
   })
   it('퍼널은 앞 단계를 거친 사람만 센다', () => {
     expect(r.funnel.map((s) => s.n)).toEqual([3, 3, 2, 2, 1, 1, 1])

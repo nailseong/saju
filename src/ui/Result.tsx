@@ -14,6 +14,7 @@ import { shareMe, shareYear, type ShareCard } from '../share'
 import { Compare, selfOf, useSeen } from './Compare'
 import { YearScores } from './Graphs'
 import { Radar } from './Radar'
+import { Deep } from './Deep'
 import { Read } from './Read'
 
 export const SHARE = '지금 본 결과 공유하기'
@@ -168,6 +169,7 @@ export function Year({ r, onShare }: Props) {
         <p className="peek-title">해마다 이렇게 흘러요</p>
         <YearScores now={r.year} data={r.scores.map((score, i) => ({ year: r.year - 1 + i, score }))} />
       </section>}
+      <Deep tab="year" r={r} />
       <DoDont yes={text.do} no={text.dont} />
       <Compare tab="year" self={selfOf(r)} topic={{
         type: 'rank', mark: { name: r.guest ? '친구' : '나', value: f.score }, score: (c, t) => fortuneOf(c, t, r.year).score,

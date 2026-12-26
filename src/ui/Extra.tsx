@@ -15,6 +15,7 @@ import { Compare, selfOf } from './Compare'
 import { Cup } from './Cup'
 import { PairElements, PowerYears } from './Graphs'
 import { BirthForm } from './Home'
+import { Deep, PairDeep } from './Deep'
 import { Read } from './Read'
 import { DoDont, SHARE, useShare, type Props } from './Result'
 
@@ -48,6 +49,7 @@ export function Love({ r, onShare }: Props) {
         <h2>{r.year}년에는</h2>
         <Read text={say(loveYear(relationOf(chart.day.b, yearPillar(r.year).b), star))} />
       </section>
+      <Deep tab="love" r={r} />
       <DoDont yes={tip.do} no={tip.dont} />
       <Compare tab="love" guest={!!r.guest} self={selfOf(r)} topic={{
         type: 'share', size: 10, mine: god, key: (c) => tenGodOfBranch(c.day.s, c.day.b), what: '이런 연애를 해요', more: commonest(LOVE_STYLE, god),
@@ -80,6 +82,7 @@ export function Worry({ r, tab, onShare }: Props) {
         <h2>{r.year}년에는</h2><Read text={r.say(answer.line)} />
         <PowerYears power={w.power} data={Array.from({ length: 10 }, (_, k) => ({ year: r.year + k, n: yearGroups(r, r.year + k).filter((g) => g === w.group).length }))} />
       </section>
+      <Deep tab={id} r={r} />
       {job !== null && <DoDont yes={jobYear.do} no={jobYear.dont} />}
       <Compare tab={id} guest={!!r.guest} self={selfOf(r)} topic={job !== null
         ? { type: 'share', size: 10, mine: job, key: (c) => tenGodOfBranch(c.day.s, c.month.b), what: '이런 식으로 일해요', more: commonest(WORK_STYLE, job) }
@@ -201,6 +204,7 @@ function Pair({ name, outsider, by, kind, me, you, r, onShare, onAgain }: { name
         <h2>채워주는 것</h2><Read text={fill} />
         <PairElements names={[na, nb]} counts={[me.traits.counts, you.traits.counts]} />
       </section>
+      <PairDeep kind={kind} a={me} b={you} names={[na, nb]} />
       <Compare tab={kind} id={kind + link + who} self={self} topic={{
         type: 'rank', mark: { name: idol ? na : nb, value: m.score }, axis: ['덜 맞음', '잘 맞음'],
         // 최애 궁합은 내 또래 팬들과 나를, 나머지는 상대를 다른 사람들과 견준다

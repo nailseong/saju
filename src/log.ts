@@ -20,6 +20,7 @@ export type EventProps = {
   result: { tab: Tab; by: 'self' | 'typed' | 'invited' | 'reply' }
   leave: { tab: Tab; sec: number; depth: number }
   compare_view: { tab: Tab }
+  deep_view: { tab: Tab } // '국물까지 떠보면' 카드를 끝까지 봄
   recipe_view: { tab: Tab } // 나의 사주의 '더 맛있게 먹는 법' 카드를 봄
   compare_lens: { tab: Tab; lens: string }
   share_tap: { tab: Tab; kind: ShareKind; ref: string; how: 'sheet' | 'copy' }

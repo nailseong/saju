@@ -10,6 +10,7 @@ import { shareRoom } from '../share'
 import { Histogram, useSeen } from './Compare'
 import { Cup, Pot } from './Cup'
 import { Read } from './Read'
+import { rolesOf } from '../deep'
 import { useShare, type Props } from './Result'
 
 type Share = Props['onShare']
@@ -199,6 +200,13 @@ function Boiled({ id, people, me, onShare }: { id: string; people: In[]; me: num
         <div className="broth" role="img" aria-label={ELEMENTS.map((e, i) => `${e.name} ${room.counts[i]}`).join(', ')}>
           {ELEMENTS.map((e, i) => <div key={e.key} className={`el-${e.key}`}><span>{e.name}</span><i><u style={{ width: `${(room.counts[i] / top) * 100}%` }} /></i><b>{room.counts[i]}</b></div>)}
         </div>
+      </section>
+
+      <section className="card lines">
+        <h2>누가 무슨 재료일까</h2>
+        <ul className="roles">
+          {rolesOf(people.map((p) => p.person)).map((x) => <li key={x.element}><span>{x.role}</span><b className="nick">{people[x.who].name}</b><b className={`tag el-${ELEMENTS[x.element].key}`}>{ELEMENTS[x.element].name} {x.n}</b></li>)}
+        </ul>
       </section>
 
       {people.length > 2 && (
