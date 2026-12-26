@@ -3,7 +3,9 @@ import { stemElement, type Pillar, type Traits } from './saju'
 
 /** 일간끼리의 사이. give는 내가 챙기는 쪽, take는 챙김 받는 쪽, lead는 내가 이끄는 쪽, follow는 그 반대 */
 export type Bond = 'union' | 'twin' | 'give' | 'take' | 'lead' | 'follow'
-export type Match = { score: number; bond: Bond; day: Relation; iGet: number | null; theyGet: number | null }
+/** 점수를 크게 올리거나 깎은 것 */
+export type Reason = 'union' | 'care' | 'rule' | 'day' | 'zodiac' | 'fill'
+export type Match = { up: Reason[]; down: Reason[]; score: number; bond: Bond; day: Relation; iGet: number | null; theyGet: number | null }
 /** 궁합 계산에 필요한 만큼만. 초대 링크에도 이만큼만 담는다 */
 export type Person = { chart: { day: Pillar; year: { b: number } }; traits: Pick<Traits, 'me' | 'counts' | 'lacking'> }
 
@@ -23,10 +25,15 @@ export function matchOf(me: Person, you: Person, couple = false): Match {
   const bond = bondOf(me.chart.day.s, you.chart.day.s)
   const day = relationOf(me.chart.day.b, you.chart.day.b)
   const iGet = filledBy(me.traits, you.traits), theyGet = filledBy(you.traits, me.traits)
+  const zodiac = relationOf(me.chart.year.b, you.chart.year.b)
+  const parts: [Reason, number][] = [
+    [bond === 'union' ? 'union' : bond === 'give' || bond === 'take' ? 'care' : 'rule', bond === 'twin' ? 0 : BOND_SCORE[bond]],
+    ['day', RELATION_SCORE[day]], ['zodiac', RELATION_SCORE[zodiac]], ['fill', iGet !== null || theyGet !== null ? 6 : 0],
+  ]
   const raw =
-    BOND_SCORE[bond] + RELATION_SCORE[day] * (couple ? 1.5 : 1) + RELATION_SCORE[relationOf(me.chart.year.b, you.chart.year.b)] * (couple ? 0.25 : 0.5) +
+    BOND_SCORE[bond] + RELATION_SCORE[day] * (couple ? 1.5 : 1) + RELATION_SCORE[zodiac] * (couple ? 0.25 : 0.5) +
     (iGet !== null ? 6 : 0) + (theyGet !== null ? 6 : 0)
-  return { score: Math.round(68 + 31 * Math.tanh((raw - 5) / 28)), bond, day, iGet, theyGet }
+  return { up: parts.filter(([, n]) => n >= 6).map(([r]) => r), down: parts.filter(([, n]) => n < 0).map(([r]) => r), score: Math.round(68 + 31 * Math.tanh((raw - 5) / 28)), bond, day, iGet, theyGet }
 }
 
 /** 60갑자 일주(2자리) + 띠(12진수 1자리) + 오행 개수(5자리). 생일은 담지 않는다 */

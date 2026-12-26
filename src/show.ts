@@ -9,14 +9,14 @@ import { GROUP, isPairing, type Tab, type WorryId } from './menu'
  * 사주 값을 많이 담을수록 생일을 거꾸로 좁힐 수 있어서, 그 화면을 그리는 데 꼭 필요한 값만 담는다. 띠와 일지, 해마다의 점수는 뺀다.
  *   공통: 일간(1) 강약(1) 제일 많은 오행(1) 시간을 아는지(1) 운세 연도(2)
  *   사주: + 오행 개수(5),  신년운세: + 점수(2) 기운(2) 변화(2),  연애: + 일지의 십성(1),  퇴사각: + 월지의 십성(1),  다른 고민: + 그 기운이 없음·적당·많음(1)
- *   매운맛을 먹은 화면이면 끝에 h
+ *   잠깐 있던 매운맛 링크는 끝에 h가 붙는다. 지금은 무시하고 연다
  */
 const RELATIONS: Relation[] = ['clash', 'pair', 'trio', 'friction', 'awkward', 'same', 'none']
 const PLACES: Place[] = ['day', 'month', 'year', 'hour']
 const KINDS: Fortune['balance']['kind'][] = ['fill', 'over', 'fine']
 const SIZE: Partial<Record<Tab, number>> = { me: 5, year: 6 }
 
-export type Shown = Reading & { guest?: { hot: boolean; timed: boolean } }
+export type Shown = Reading & { guest?: { timed: boolean } }
 export const canShow = (tab: Tab) => !isPairing(tab) && tab !== 'room'
 
 /** 고민에 걸린 기운이 0 없음, 1 적당, 2 많음. 나 자신은 빼고 센다 */
@@ -25,17 +25,17 @@ export function levelOf(t: { me: number; counts: number[] }, group: number): num
   return n <= 0 ? 0 : n <= 2 ? 1 : 2
 }
 
-export function encodeShow(r: Reading, tab: Tab, hot: boolean): string {
+export function encodeShow(r: Reading, tab: Tab): string {
   const { traits: t, fortune: f } = r
   const more = tab === 'me' ? t.counts.join('')
     : tab === 'year' ? `${f.score}${f.balance.element}${KINDS.indexOf(f.balance.kind)}${RELATIONS.indexOf(f.meet.relation)}${PLACES.indexOf(f.meet.place)}`
     : tab === 'love' ? r.chart.day.b.toString(12)
     : tab === 'work' ? tenGodOfBranch(t.me, r.chart.month.b) : levelOf(t, GROUP[tab as WorryId])
-  return `${t.me}${+t.strong}${t.dominant}${+!!r.chart.hour}${String(r.year).slice(2)}${more}${hot ? 'h' : ''}`
+  return `${t.me}${+t.strong}${t.dominant}${+!!r.chart.hour}${String(r.year).slice(2)}${more}`
 }
 
 export function decodeShow(tab: Tab, code: string): Shown | null {
-  const m = /^(\d)([01])([0-4])([01])(\d\d)([0-9ab]+?)(h?)$/.exec(code)
+  const m = /^(\d)([01])([0-4])([01])(\d\d)([0-9ab]+?)h?$/.exec(code)
   if (!m || !canShow(tab) || m[6].length !== (SIZE[tab] ?? 1) || (tab !== 'love' && /[ab]/.test(m[6]))) return null
   const me = +m[1], strong = m[2] === '1', dominant = +m[3], timed = m[4] === '1', year = 2000 + +m[5], more = m[6]
   const mine = stemElement(me), today = todayInSeoul()
@@ -61,6 +61,6 @@ export function decodeShow(tab: Tab, code: string): Shown | null {
     traits: { me, counts, lacking, dominant, strong, support: strong ? 1 : 0 },
     fortune: { year, score, god: tenGodOfStem(me, yearPillar(year).s), balance: { element, kind: KINDS[kind] }, meet: { relation: RELATIONS[relation], place: PLACES[place] } },
     scores: [], year, birthYear: null, gender: '', daeun: null, onBoundary: false,
-    say: (text) => (year > today.y ? text.replaceAll('올해', '새해') : text), guest: { hot: !!m[7], timed },
+    say: (text) => (year > today.y ? text.replaceAll('올해', '새해') : text), guest: { timed },
   }
 }

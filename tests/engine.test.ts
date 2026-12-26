@@ -302,7 +302,7 @@ describe('공유 페이지', () => {
   })
   it('따옴표가 든 제목도 안전하게 들어간다', () => {
     const html = sharePage(shareMe(0, false), 'https://x.test/')
-    expect(html).toContain('og:title" content="나는 &quot;부러지느니 천천히 자라는 대파&quot;"')
+    expect(html).toContain('og:title" content="나는 &quot;안 굽히려다 혼자 지치는 대파&quot;"')
     expect(html).toContain('https://x.test/og/me-0.png')
   })
 })

@@ -1,4 +1,3 @@
-import { HOT_LOVE, HOT_ME, HOT_WORRY, HOT_YEAR } from './spicy'
 import { STEM_TEXT, YEAR_TEXT, josa } from './content'
 import { LOVE_STYLE, POT, WORRIES, comboOf, flavorOf, type Pairing, type Tab, type WorryId } from './flavors'
 
@@ -24,13 +23,6 @@ export const shareAsk = (kind: 'match' | 'lover') =>
 /** 두 사람의 일간. 상대에게도, 다른 친구에게도 보낼 수 있어서 "우리"나 "너"라고 하지 않는다. 그림은 순서와 상관없이 하나 */
 export const shareMatch = (kind: Pairing, a: number, b: number) =>
   card(kind, `${a}-${b}`, `${andOf(a, b)} 만나면 "${comboOf(a, b)}"`, `${{ match: '친구', lover: '커플', idol: '최애랑' }[kind]} 궁합 나왔어. 몇 점인지 눌러서 봐봐.`, `pair-${Math.min(a, b)}-${Math.max(a, b)}`)
-/** 매운맛. 혼자 보는 결과에만 있다. 궁합과 단톡방은 매운맛을 먹어도 원래 카드를 쓴다 */
-const hot = (tab: Tab, key: string, title: string, image?: string) => card(tab, `hot-${key}`, title, '매운맛으로 봤더니 이렇대. 자신 있으면 너도 먹어봐.', image)
-export const shareHotMe = (stem: number) => hot('me', `${stem}`, `나는 "${HOT_ME[stem].title}"`, `me-${stem}`)
-export const shareHotYear = (year: number, group: number, strong: boolean) => hot('year', `${year}-${group}-${+strong}`, `나의 ${year}년은 "${HOT_YEAR[group][+strong].title}"`)
-export const shareHotLove = (god: number) => hot('love', `${god}`, `나는 "${HOT_LOVE[god].title}"`)
-export const shareHotWorry = (id: WorryId, now: 0 | 1) => hot(id, `${now}`, `"${flavorOf(id).name}" 물어봤더니 "${HOT_WORRY[id].title[now]}"`)
-
 /** 단톡방 라면. 두 명부터는 냄비 이름이 카드 제목이 된다 */
 export const shareRoom = (dominant: number | null) =>
   dominant === null ? card('room', 'ask', '우리 단톡방은 무슨 라면일까?', '생일만 넣으면 한 냄비에 들어가. 다 모이면 궁합이 나와.')
@@ -43,9 +35,7 @@ export function allShareCards(fromYear: number): ShareCard[] {
   return [
     ...n(10).flatMap((s) => [shareMe(s, false), shareMe(s, true)]),
     ...years.flatMap((y) => n(10).flatMap((g) => [shareYear(y, g, false), shareYear(y, g, true)])),
-    ...n(10).map(shareLove), ...n(10).map(shareHotMe), ...n(10).map(shareHotLove),
-    ...years.flatMap((y) => n(5).flatMap((g) => [shareHotYear(y, g, false), shareHotYear(y, g, true)])),
-    ...(Object.keys(WORRIES) as WorryId[]).flatMap((id) => [shareHotWorry(id, 0), shareHotWorry(id, 1)]),
+    ...n(10).map(shareLove),
     ...(Object.keys(WORRIES) as WorryId[]).flatMap((id) => [shareWorry(id, 0), shareWorry(id, 1)]),
     shareAsk('match'), shareAsk('lover'), shareRoom(null), ...n(5).map(shareRoom),
     ...(['match', 'lover', 'idol'] as const).flatMap((k) => n(100).map((i) => shareMatch(k, Math.floor(i / 10), i % 10))),

@@ -17,14 +17,13 @@ export type EventProps = {
   form_error: { field: string }
   submit: { tab: Tab; timed: boolean; gender: boolean; lunar: boolean }
   ask_view: { tab: Tab }
-  result: { tab: Tab; by: 'self' | 'typed' | 'invited' | 'reply'; hot: boolean }
+  result: { tab: Tab; by: 'self' | 'typed' | 'invited' | 'reply' }
   leave: { tab: Tab; sec: number; depth: number }
   compare_view: { tab: Tab }
   compare_lens: { tab: Tab; lens: string }
-  share_tap: { tab: Tab; kind: ShareKind; ref: string; hot: boolean; how: 'sheet' | 'copy' }
-  share_done: { tab: Tab; kind: ShareKind; ref: string; hot: boolean; how: 'sheet' | 'copy' }
+  share_tap: { tab: Tab; kind: ShareKind; ref: string; how: 'sheet' | 'copy' }
+  share_done: { tab: Tab; kind: ShareKind; ref: string; how: 'sheet' | 'copy' }
   room_join: { made: boolean; size: number } // 방을 만들거나 들어감. size는 나를 넣은 인원
-  heat: { on: boolean; at: 'home' | 'result' } // 매운맛 켜고 끔
   try: { tab: Tab } // 남의 결과를 보고 '나도 먹어보기'를 누름
   again: { tab: Tab }
   error: { msg: string }
@@ -130,9 +129,9 @@ export function startLog() {
 }
 
 /** 결과 화면 하나를 본 것, 머문 시간(초), 내려본 깊이(%) */
-export function useResultLog(tab: Tab, by: EventProps['result']['by'], hot: boolean) {
+export function useResultLog(tab: Tab, by: EventProps['result']['by']) {
   useEffect(() => {
-    track('result', { tab, by, hot })
+    track('result', { tab, by })
     let since = Date.now(), depth = 0
     const see = () => { depth = Math.max(depth, Math.min(100, Math.round(((scrollY + innerHeight) / document.documentElement.scrollHeight) * 100))) }
     const stop = () => {
@@ -145,5 +144,5 @@ export function useResultLog(tab: Tab, by: EventProps['result']['by'], hot: bool
     addEventListener('scroll', see, { passive: true })
     document.addEventListener('visibilitychange', flip)
     return () => { clearTimeout(first); removeEventListener('scroll', see); document.removeEventListener('visibilitychange', flip); stop() }
-  }, [tab, by, hot])
+  }, [tab, by])
 }

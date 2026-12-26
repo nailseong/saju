@@ -167,7 +167,6 @@ export function Pot({ stems, width = 300 }: { stems: number[]; width?: number })
   )
 }
 
-export const Chili = () => <svg width="34" height="34" viewBox="62 2 84 88" aria-hidden="true">{TOPPINGS[3]}</svg>
 
 export function ShareIcon() {
   return (

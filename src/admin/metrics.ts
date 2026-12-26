@@ -11,15 +11,13 @@ export const dayStart = (day: number) => day * DAY_MS - 9 * 3_600_000
 
 export type Rate = { hit: number; of: number }
 export type Step = { name: string; n: number }
-export type TabStat = { id: string; name: string; viewers: number; sharers: number; sec: number; compared: number; spicy: number }
+export type TabStat = { id: string; name: string; viewers: number; sharers: number; sec: number; compared: number }
 export type Visit = { id: string; start: number; who: string; fresh: boolean; from: string; device: string; steps: string[] }
 export type Report = ReturnType<typeof analyze>
 
 const str = (v: unknown) => (typeof v === 'string' ? v : '')
 const own = (r: Row) => r.e === 'result' && r.p.by !== 'reply' // 상대가 보내준 결과를 연 것은 "자기 결과"로 치지 않는다
 const nameOf = (id: string) => (id === 'year' ? '신년운세' : FLAVORS.find((f) => f.id === id)?.name ?? id)
-/** 매운맛으로 결과를 본 기록. spicy는 결과 끝 버튼이던 때의 이름 */
-const ate = (r: Row) => r.e === 'spicy' || (r.e === 'result' && !!r.p.hot)
 const users = (rows: Row[]) => new Set(rows.map((r) => r.u))
 const both = (a: Set<string>, b: Set<string>) => [...a].filter((x) => b.has(x)).length
 
@@ -112,7 +110,7 @@ export function analyze(rows: Row[], from: number, now: number) {
     { name: '상대가 결과를 또 공유함', n: replied.length }, { name: '그 결과도 열림', n: replied.filter((l) => replies(l).some((x) => x.opened.length)).length },
   ]
 
-  // 공유한 결과가 새 사람을 부르고, 그 사람이 또 공유하나. 매운맛 카드도 여기 들어간다
+  // 공유한 결과가 새 사람을 부르고, 그 사람이 또 공유하나
   const sent = [...links.values()].filter((l) => l.kind === 'result' && l.t >= from && l.t <= now && (l.done || l.opened.length))
   const tasted = sent.filter((l) => did(l, own))
   const spread: Step[] = [
@@ -131,20 +129,13 @@ export function analyze(rows: Row[], from: number, now: number) {
   ]
   const pots = { made: joins.filter((r) => r.p.made).length, joined: joins.filter((r) => !r.p.made).length, biggest: Math.max(0, ...joins.map((r) => Number(r.p.size))) }
 
-  // 매운맛이 공유를 더 부르나. 사람이 아니라 결과를 본 횟수로 나눈다
-  const heat = [false, true].map((hot) => {
-    const same = (r: Row) => !!r.p.hot === hot
-    return { hit: pick('share_done').filter(same).length, of: pick('result').filter((r) => own(r) && same(r)).length }
-  })
-  const eaters = { hit: both(users(inside.filter(ate)), viewers), of: viewers.size }
-
   const tabs: TabStat[] = FLAVORS.map(({ id }) => {
     const mine = inside.filter((r) => r.p.tab === id)
     const seen = users(mine.filter((r) => r.e === 'result'))
     const sec = mine.filter((r) => r.e === 'leave').reduce((a, r) => a + Number(r.p.sec), 0)
     return {
       id, name: nameOf(id), viewers: seen.size, sec: seen.size ? Math.round(sec / seen.size) : 0,
-      sharers: both(users(mine.filter((r) => r.e === 'share_done')), seen), compared: both(users(mine.filter((r) => r.e === 'compare_view')), seen), spicy: both(users(mine.filter(ate)), seen),
+      sharers: both(users(mine.filter((r) => r.e === 'share_done')), seen), compared: both(users(mine.filter((r) => r.e === 'compare_view')), seen),
     }
   }).sort((a, b) => b.viewers - a.viewers)
 
@@ -167,7 +158,7 @@ export function analyze(rows: Row[], from: number, now: number) {
       tabs: { hit: tabCount, of: viewers.size },
       back: { hit: couldReturn.filter(([, d]) => d.size > 1).length, of: couldReturn.length },
     } satisfies Record<string, Rate>,
-    funnel, invite, spread, room, pots, heat, eaters, tabs, daily,
+    funnel, invite, spread, room, pots, tabs, daily,
     sources: tally(pick('visit').map((r) => (r.p.src === 'share' ? '공유 링크' : '직접 접속'))),
     devices: tally(pick('visit').map(deviceOf)),
     friction: {
@@ -205,11 +196,9 @@ function tell(r: Row): string | null {
     case 'form_error': return r.p.field === 'date' ? '생일 오류' : '시간 오류'
     case 'submit': return '생일 넣음'
     case 'ask_view': return `${tab} 첫 화면`
-    case 'result': return `${tab} 결과${r.p.hot ? '(매운맛)' : ''}`
-    case 'heat': return r.p.on ? '매운맛 켬' : '매운맛 끔'
+    case 'result': return `${tab} 결과`
     case 'leave': return `${r.p.sec}초 머묾`
     case 'try': return '나도 먹어보기 누름'
-    case 'spicy': return '매운맛 먹음'
     case 'compare_lens': return '비교 바꿔봄'
     case 'room_join': return r.p.made ? '냄비 올림' : `냄비에 들어감(${r.p.size}명째)`
     case 'share_done': return r.p.kind === 'room' ? '단톡방에 링크 던짐' : r.p.kind === 'ask' ? '물어보기 보냄' : '공유 보냄'

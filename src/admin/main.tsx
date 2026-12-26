@@ -139,13 +139,6 @@ function Dashboard({ r, at }: { r: Report; at: number }) {
         <Card title="공유한 결과가 퍼지나" note="결과를 공유한 링크 하나하나가 어디까지 갔는지예요."><Funnel steps={r.spread} unit="개" /></Card>
         <Card title="단톡방 라면은 퍼지나" note={`냄비 ${r.pots.made}개에 ${r.pots.joined}명이 들어왔어요. 제일 큰 냄비는 ${r.pots.biggest}명이에요.`}><Funnel steps={r.room} unit="개" /></Card>
 
-        <Card title="매운맛이 먹히나" note={`결과를 본 ${r.eaters.of}명 중 ${r.eaters.hit}명이 매운맛을 먹었어요.`} wide>
-          <table>
-            <thead><tr><th>맛</th><th>결과 본 횟수</th><th>공유한 횟수</th><th>공유 비율</th></tr></thead>
-            <tbody>{r.heat.map((h, i) => <tr key={i}><th scope="row">{i ? '매운맛' : '순한맛'}</th><td>{h.of}번</td><td>{h.hit}번</td><td>{h.of ? `${pct(h)}%` : '–'}</td></tr>)}</tbody>
-          </table>
-        </Card>
-
         <Card title="날짜별" wide>
           <div className="trio">
             {([['visitors', '방문자', '명'], ['viewers', '결과 본 사람', '명'], ['shares', '공유', '번']] as const).map(([key, name, unit]) => (
@@ -157,7 +150,7 @@ function Dashboard({ r, at }: { r: Report; at: number }) {
         <Card title="어떤 맛이 인기 있나" wide>
           <div className="scroll">
             <table>
-              <thead><tr><th>맛</th><th>본 사람</th><th>공유한 사람</th><th>비교까지 본 사람</th><th>매운맛 먹은 사람</th><th>1인당 머문 시간</th></tr></thead>
+              <thead><tr><th>맛</th><th>본 사람</th><th>공유한 사람</th><th>비교까지 본 사람</th><th>1인당 머문 시간</th></tr></thead>
               <tbody>
                 {r.tabs.map((t) => (
                   <tr key={t.id}>
@@ -165,7 +158,6 @@ function Dashboard({ r, at }: { r: Report; at: number }) {
                     <td><Meter n={t.viewers} top={r.tabs[0].viewers} /></td>
                     <td>{t.sharers}명{t.viewers > 0 && <small> {pct({ hit: t.sharers, of: t.viewers })}%</small>}</td>
                     <td>{t.compared}명{t.viewers > 0 && <small> {pct({ hit: t.compared, of: t.viewers })}%</small>}</td>
-                    <td>{t.spicy}명{t.viewers > 0 && <small> {pct({ hit: t.spicy, of: t.viewers })}%</small>}</td>
                     <td>{t.sec}초</td>
                   </tr>
                 ))}

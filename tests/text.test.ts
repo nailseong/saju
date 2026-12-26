@@ -1,0 +1,34 @@
+import { describe, expect, it } from 'vitest'
+import * as content from '../src/content'
+import * as flavors from '../src/flavors'
+import { decodePerson, matchOf, type Bond } from '../src/engine/match'
+
+const walk = (v: unknown, out: string[] = []): string[] => { if (typeof v === 'string') out.push(v); else if (v && typeof v === 'object') Object.values(v).forEach((x) => walk(x, out)); return out }
+const { MATCH: _, ...solo } = { ...content, LOVE: [flavors.LOVE_STYLE, flavors.LOVE_YEAR], WORK: [flavors.WORK_STYLE, flavors.WORK_PLACE], WORRIES: flavors.WORRIES, MATCH: 0 }
+
+describe('풀이 문구', () => {
+  it('비었거나 똑같은 긴 문장이 없다', () => {
+    const all = walk([content, flavors])
+    expect(all.filter((t) => !t.trim() && t !== '')).toEqual([])
+    const long = all.filter((t) => t.length > 40)
+    // 앞사람과 뒷사람만 바뀌는 문장은 {a}, {b}가 달라 겹치지 않는다
+    expect(long.filter((t, i) => long.indexOf(t) !== i)).toEqual([])
+  })
+  it('친구가 열어볼 수 있는 결과에는 "내 사주"처럼 보는 사람을 가리키는 말이 없다', () => {
+    expect(walk(solo).filter((t) => /내 사주|내 컵|나와 가장/.test(t))).toEqual([])
+  })
+  it('궁합의 근거 문장이 두 사람의 기운과 맞는다', () => {
+    const why = (a: number, b: number, bond: Bond) => flavors.bondWhy(a, b, bond, '나', '애인')
+    expect(why(0, 9, 'take')).toBe('나는 나무, 애인은 물이에요. 물이 나무를 키우는 사이예요.')
+    expect(why(0, 5, 'union')).toBe("대파와 표고버섯은 사주에서 따로 짝지어 놓은 '합'이에요.")
+    expect(why(4, 9, 'lead')).toContain('흙이 물길을')
+    expect(why(3, 3, 'twin')).toBe('둘 다 타고난 기운이 불이에요.')
+  })
+  it('점수 까닭이 어떤 조합이든 말이 된다', () => {
+    const codes = Array.from({ length: 60 }, (_, i) => { const c = [1, 1, 1, 1, 1]; c[(i % 10) >> 1] += 3; return `${String(i).padStart(2, '0')}${((i * 5) % 12).toString(12)}${c.join('')}` })
+    for (const a of codes) for (const b of codes) {
+      const t = flavors.scoreWhy(matchOf(decodePerson(a)!, decodePerson(b)!))
+      expect(t).toMatch(/\d+점.*요\.$/); expect(t).not.toMatch(/undefined|  |건 ,|건 때문/)
+    }
+  })
+})

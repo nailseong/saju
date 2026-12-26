@@ -52,11 +52,6 @@ describe('어드민 지표', () => {
     expect(count([...base, row('me', 5, 'mine', { on: true })])).toBe(1)
     expect(count([...base, row('me', 5, 'mine', { on: true }), row('me', 6, 'mine', { on: false })])).toBe(2)
   })
-  it('매운맛과 순한맛의 공유를 나눠 센다', () => {
-    const r = analyze(clean([visit('a', 0), row('a', 1, 'result', { tab: 'me', by: 'self', hot: false }), row('a', 2, 'result', { tab: 'me', by: 'self', hot: true }), row('a', 3, 'share_done', { tab: 'me', kind: 'result', ref: 'q1', hot: true })]), 0, T + 3_600_000)
-    expect(r.heat).toEqual([{ hit: 0, of: 1 }, { hit: 1, of: 1 }])
-    expect(r.eaters).toEqual({ hit: 1, of: 1 })
-  })
   it('카톡에서 같은 기종의 일반 브라우저로 이어 열면 한 사람으로 센다', () => {
     const count = (p: Row['p'], min = 5) => analyze(clean([visit('k', 0), visit('z', min, { app: 'browser', prev: 'k', ...p }), row('z', min + 1, 'result', { tab: 'me', by: 'self' })]), 0, T + 3 * 3_600_000)
     expect(count({}).visitors).toBe(1)

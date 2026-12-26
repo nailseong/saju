@@ -10,11 +10,11 @@ import { Cup, Kettle } from './Cup'
 import { BirthPage, Menu } from './Home'
 
 /** #love 는 결과, #match/<코드> 는 초대받은 궁합, #input/love 는 생일 고치고 #love 로, 그 밖에는 메뉴 */
-type Route = { tab: Tab | null; input: boolean; arg: string; hot?: boolean }
+type Route = { tab: Tab | null; input: boolean; arg: string }
 function readRoute(): Route {
   const [head, rest = ''] = location.hash.slice(1).split('/')
   const find = (id: string) => FLAVORS.find((f) => f.id === id)?.id ?? null
-  return head === 'input' ? { tab: find(rest), input: true, arg: '' } : { tab: find(head), input: false, arg: rest.includes('.') ? rest.replace(/h$/, '') : rest, hot: rest.includes('.') ? rest.endsWith('h') : undefined } // 궁합 결과 끝의 h는 매운맛으로 봤다는 표시
+  return head === 'input' ? { tab: find(rest), input: true, arg: '' } : { tab: find(head), input: false, arg: rest.includes('.') ? rest.replace(/h$/, '') : rest } // 끝의 h는 잠깐 있던 매운맛 링크
 }
 
 export function App() {
@@ -60,7 +60,7 @@ export function App() {
     )
   }
 
-  return <Loaded tab={tab} arg={route.arg} reading={reading} guest={guest} linkHot={guest ? guest.guest!.hot : route.hot} />
+  return <Loaded tab={tab} arg={route.arg} reading={reading} guest={guest} />
 }
 
 type PageView = typeof import('./Page').Page
