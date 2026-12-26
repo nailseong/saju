@@ -69,15 +69,24 @@ const FLAVOR_TOPPINGS: Record<Tab, ReactNode> = {
     <path d="M100 14q8 0 13 8l28 46q6 14-8 14H67q-14 0-8-14l28-46q5-8 13-8z" fill="#fffdf5" />
     <path d="M80 82V56h40v26z" fill="#2c3b35" />
   </g>,
-  worry: <g {...line}>{/* 물음표 콩나물 */}
+  gloom: <g {...line}>{/* 물음표 콩나물 */}
     <path d="M100 82V64c0-14 22-14 22-31 0-13-10-20-22-20-11 0-19 6-21 15" fill="none" strokeWidth="15" />
     <path d="M100 82V64c0-14 22-14 22-31 0-13-10-20-22-20-11 0-19 6-21 15" fill="none" stroke="#fff7dc" strokeWidth="7" />
     <circle cx="78" cy="32" r="12" fill="#ffd95a" />
   </g>,
-  crowd: <g {...line}>{/* 여러 토핑 */}
-    <g transform="translate(-36 8) scale(.9)">{TOPPINGS[1]}</g>
-    <g transform="translate(46 12) scale(.88)">{TOPPINGS[7]}</g>
-    <g transform="translate(12 14) scale(.86)">{TOPPINGS[2]}</g>
+  lover: <g {...line}>{/* 하트어묵 둘 */}
+    <g transform="translate(-22 14) rotate(-10 100 60) scale(.82)"><path d="M100 82C60 60 56 40 66 27c10-12 27-9 34 5 7-14 24-17 34-5 10 13 6 33-34 55z" fill="#ff9db0" /></g>
+    <g transform="translate(56 12) rotate(9 100 60) scale(.82)"><path d="M100 82C60 60 56 40 66 27c10-12 27-9 34 5 7-14 24-17 34-5 10 13 6 33-34 55z" fill="#ee3f2b" /></g>
+  </g>,
+  confess: TOPPINGS[3],
+  money: <g {...line}>{/* 동전 하나 */}
+    <circle cx="100" cy="50" r="33" fill="#ffc93c" />
+    <circle cx="100" cy="50" r="23" fill="none" stroke="#c98a12" strokeWidth="3" />
+    <path d="m86 41 7 19 7-17 7 17 7-19M84 50h32" fill="none" />
+  </g>,
+  people: TOPPINGS[6],
+  study: <g {...line}>{/* 연필 */}
+    <g transform="rotate(14 100 80)"><path d="M86 82V32l14-24 14 24v50z" fill="#ffc93c" /><path d="M86 32l14-24 14 24q-7 6-14 0-7 6-14 0z" fill="#fff3d0" /><path d="M96 15l4-7 4 7z" fill="#33201a" /><path d="M100 34v48" fill="none" stroke="#c98a12" strokeWidth="3" /></g>
   </g>,
 }
 
@@ -103,7 +112,7 @@ export function Cup({ stem = null, flavor, size = 160, steam = false, open = fal
       )}
       <path d="M34 80q66 22 132 0l-17 116q-1 9-10 10-39 5-78 0-9-1-10-10z" fill="#fffdf5" {...line} />
       <path d="M38.500 108q61.500 20 123 0l-9 62q-52 16-105 0z" fill={band} />
-      {flavor === 'match' && <path d="M100 118q31 0 61.500-10l-9 62q-26 8-52.500 8z" fill="#ee5a3d" />}
+      {flavor && flavorOf(flavor).band2 && <path d="M100 118q31 0 61.500-10l-9 62q-26 8-52.500 8z" fill={flavorOf(flavor).band2} />}
       <path d="M38.500 108q61.500 20 123 0M47.500 170q52 16 105 0" fill="none" {...line} strokeWidth="3" />
       {!topping && !open && (
         <>

@@ -197,4 +197,3 @@ export const HOUR_TEXT = [
   '하루를 닫는 때라 책임감이 강해요.',
   '밤이 깊어지는 때라 상상력이 풍부해요.',
 ]
-export const SEASONS = ['봄', '여름', '가을', '겨울']

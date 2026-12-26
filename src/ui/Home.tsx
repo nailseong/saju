@@ -1,5 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { EMPTY, parseBirth, type BirthInput } from '../birth'
+import { josa } from '../content'
 import { PLACES } from '../engine/calendar'
 import { ambiguityOf } from '../engine/saju'
 import { FLAVORS, type Tab } from '../flavors'
@@ -7,10 +8,11 @@ import { Cup } from './Cup'
 
 const digits = (s: string, n: number) => s.replace(/\D/g, '').slice(0, n)
 
-export function BirthForm({ initial, submitLabel, withGender = true, onSubmit }: {
+export function BirthForm({ initial, submitLabel, withGender = true, quiet = false, onSubmit }: {
   initial: BirthInput | null
   submitLabel: string
   withGender?: boolean
+  quiet?: boolean // 화면에 더 중요한 버튼이 따로 있을 때
   onSubmit: (v: BirthInput) => void
 }) {
   const [v, setV] = useState<BirthInput>(initial ?? EMPTY)
@@ -95,10 +97,12 @@ export function BirthForm({ initial, submitLabel, withGender = true, onSubmit }:
             </div>
           </div>
           )}
-          <button className="primary" type="submit">{submitLabel}</button>
+          <button className={quiet ? 'primary quiet' : 'primary'} type="submit">{submitLabel}</button>
         </form>
   )
 }
+
+const GROUPS = [...new Set(FLAVORS.map((f) => f.group))]
 
 /** 맛 고르기 */
 export function Menu({ saved, year, onPick, onForget }: {
@@ -114,16 +118,27 @@ export function Menu({ saved, year, onPick, onForget }: {
       <main>
         <h1 className="ask-flavor">오늘은 무슨 맛?</h1>
         <p className="lead">{birthday ? <>{birthday} {saved.lunar ? '음력' : ''} <a href="#input">생일 바꾸기</a></> : '고르고, 생일 넣고, 물 부으면 끝.'}</p>
-        <ul className="menu">
-          {FLAVORS.map((f) => (
-            <li key={f.id} className={f.id === 'crowd' ? 'wide' : undefined}>
-              <button className="card" onClick={() => onPick(f.id)}>
-                <Cup flavor={f.id} size={f.id === 'crowd' ? 84 : 104} />
-                <span><b>{f.id === 'year' ? `${year}년 운세` : f.name}</b><small>{f.taste}</small></span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        {GROUPS.map((group) => {
+          const list = FLAVORS.filter((f) => f.group === group)
+          return (
+            <section key={group}>
+              <h2 className="menu-title">{group}</h2>
+              <ul className="menu">
+                {list.map((f, i) => {
+                  const wide = list.length % 2 === 1 && i === list.length - 1
+                  return (
+                    <li key={f.id} className={wide ? 'wide' : undefined}>
+                      <button className="card" onClick={() => onPick(f.id)}>
+                        <Cup flavor={f.id} size={wide ? 84 : 104} />
+                        <span><b>{f.id === 'year' ? `${year}년 운세` : f.name}</b><small>{f.taste}</small></span>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            </section>
+          )
+        })}
         <p className="fine">
           생일은 이 기기에만 저장돼요.
           {saved && <button type="button" onClick={onForget}>저장된 생일 지우기</button>}
@@ -134,16 +149,17 @@ export function Menu({ saved, year, onPick, onForget }: {
 }
 
 /** 생일 입력 화면 */
-export function BirthPage({ saved, flavor, onSubmit }: { saved: BirthInput | null; flavor: Tab; onSubmit: (v: BirthInput) => void }) {
+export function BirthPage({ saved, flavor, invitedBy, onSubmit }: { saved: BirthInput | null; flavor: Tab; invitedBy?: string; onSubmit: (v: BirthInput) => void }) {
   return (
     <div className="page home">
       <header className="top"><a className="logo" href="#">한컵사주</a><a className="again" href="#">다른 맛 고르기</a></header>
       <main>
-        <div className="hero">
-          <h1>생일 넣고,<br />물 붓고, 끝.</h1>
+        <div className={invitedBy ? 'hero invited' : 'hero'}>
+          {invitedBy ? <h1>{josa(invitedBy, '이/가')}<br />궁합을 물어봤어요</h1> : <h1>생일 넣고,<br />물 붓고, 끝.</h1>}
           <Cup flavor={flavor} size={150} steam />
         </div>
-        <BirthForm initial={saved} submitLabel="물 붓기" onSubmit={onSubmit} />
+        {invitedBy && <p className="lead">내 생일만 넣으면 바로 나와요.</p>}
+        <BirthForm initial={saved} submitLabel={invitedBy ? '궁합 보기' : '물 붓기'} onSubmit={onSubmit} />
         <p className="fine">생일은 이 기기에만 저장돼요.</p>
       </main>
     </div>

@@ -1,17 +1,23 @@
 import type { Bond } from './engine/match'
 import type { Relation } from './engine/fortune'
 
-/** 결과 화면(맛) 목록. 홈 메뉴 순서 그대로 */
+/** 결과 화면(맛) 목록. 홈 메뉴 순서 그대로. band2가 있으면 컵 띠를 반반으로 칠한다 */
 export const FLAVORS = [
-  { id: 'me', name: '나의 사주', taste: '기본맛', band: '#d93722', tint: '' },
-  { id: 'year', name: '신년운세', taste: '떡국맛', band: '#e3a02f', tint: '' },
-  { id: 'match', name: '친구랑 궁합', taste: '반반맛', band: '#3f86d1', tint: '#ffd9b0' },
-  { id: 'love', name: '애정운', taste: '하트어묵맛', band: '#f07f98', tint: '#ffd3da' },
-  { id: 'work', name: '직장운', taste: '삼각김밥맛', band: '#3b4a5a', tint: '#d9e2e0' },
-  { id: 'worry', name: '고민상담', taste: '콩나물해장맛', band: '#7fb24a', tint: '#dcecb9' },
-  { id: 'crowd', name: '남들은 어떨까', taste: '모둠맛', band: '#5fb35f', tint: '' },
+  { id: 'me', group: '내 컵', name: '나의 사주', taste: '기본맛', band: '#d93722', band2: '', tint: '' },
+  { id: 'year', group: '내 컵', name: '신년운세', taste: '떡국맛', band: '#e3a02f', band2: '', tint: '' },
+  { id: 'match', group: '둘이서', name: '친구랑 궁합', taste: '반반맛', band: '#3f86d1', band2: '#ee5a3d', tint: '#ffd9b0' },
+  { id: 'lover', group: '둘이서', name: '애인이랑 궁합', taste: '커플세트맛', band: '#f07f98', band2: '#d93722', tint: '#ffd0d0' },
+  { id: 'love', group: '요즘 드는 생각', name: '내 연애 왜 이래?', taste: '하트어묵맛', band: '#f07f98', band2: '', tint: '#ffd3da' },
+  { id: 'confess', group: '요즘 드는 생각', name: '고백할까 말까', taste: '매콤고추맛', band: '#ee5a3d', band2: '', tint: '#ffc9b3' },
+  { id: 'work', group: '요즘 드는 생각', name: '이거 퇴사각?', taste: '삼각김밥맛', band: '#3b4a5a', band2: '', tint: '#d9e2e0' },
+  { id: 'money', group: '요즘 드는 생각', name: '내 돈 다 어디 갔지', taste: '마지막 동전맛', band: '#2f7d6b', band2: '', tint: '#c9e8d8' },
+  { id: 'people', group: '요즘 드는 생각', name: '사람 만나기 귀찮아', taste: '혼밥맛', band: '#94a3b8', band2: '', tint: '#dbe1ea' },
+  { id: 'study', group: '요즘 드는 생각', name: '공부는 내일부터', taste: '벼락치기맛', band: '#6b7fd7', band2: '', tint: '#d5dcf8' },
+  { id: 'gloom', group: '요즘 드는 생각', name: '그냥 다 답답해', taste: '콩나물해장맛', band: '#7fb24a', band2: '', tint: '#dcecb9' },
 ] as const
 export type Tab = (typeof FLAVORS)[number]['id']
+export type Pairing = 'match' | 'lover'
+export type WorryId = 'confess' | 'work' | 'money' | 'people' | 'study' | 'gloom'
 export const flavorOf = (id: Tab) => FLAVORS.find((f) => f.id === id)!
 
 type Card = { title: string; line: string }
@@ -85,49 +91,67 @@ export const WORK_YEAR: [{ line: string; do: string; dont: string }, { line: str
  * 고민별 답. group은 그 고민과 이어진 기운(0 나와 같은 기운, 1 표현, 2 재물, 3 자리, 4 배움).
  * me는 내 사주에 그 기운이 [없을 때, 적당할 때, 많을 때], now는 올해 그 기운이 [안 들어올 때, 들어올 때].
  */
-export const WORRIES: { q: string; group: number; me: [string, string, string]; now: [Card, Card] }[] = [
-  {
-    q: '이직해도 될까요?', group: 3,
+export const WORRIES: Record<WorryId, { group: number; power: string; me: [string, string, string]; now: [Card, Card] }> = {
+  work: {
+    group: 3, power: '조직과 맞는',
     me: ['한 조직에 매이는 게 원래 답답한 사주예요. 회사 이름보다 일하는 방식을 보고 고르세요.', '조직과 무난하게 맞는 사주예요. 지금 싫은 게 일인지 사람인지부터 나눠보세요.', '책임을 많이 떠안는 사주예요. 도망치는 이직보다 짐을 덜어내는 이직이어야 해요.'],
     now: [{ title: '준비는 지금, 결정은 천천히', line: '올해는 자리가 먼저 찾아오는 때는 아니에요. 이력서를 다듬고 조건을 비교해두면 충분해요.' }, { title: '제안이 오면 만나보세요', line: '올해는 자리의 기운이 들어와요. 공식적인 제안이라면 이야기를 들어볼 만해요.' }],
   },
-  {
-    q: '고백해도 될까요?', group: 1,
+  confess: {
+    group: 1, power: '표현하는',
     me: ['마음을 숨기는 편이라 상대는 전혀 모를 수 있어요. 작은 티부터 내보세요.', '표현이 자연스러운 사주예요. 평소처럼 말하는 게 제일 잘 통해요.', '말이 앞서는 편이에요. 길게 설명하지 말고 한 문장만 준비하세요.'],
     now: [{ title: '한 번 더 만나고 말하세요', line: '올해는 급하게 밀어붙이기보다 편한 시간을 쌓는 게 유리해요. 둘이 보는 약속부터 잡으세요.' }, { title: '말하기 좋은 때예요', line: '올해는 표현의 기운이 들어와서 진심이 잘 전해져요. 결과와 상관없이 후회가 적어요.' }],
   },
-  {
-    q: '돈이 안 모여요', group: 2,
+  money: {
+    group: 2, power: '돈',
     me: ['돈에 관심이 적어 새는 줄도 모르는 사주예요. 자동으로 빠지는 저축이 제일 잘 맞아요.', '버는 만큼 모을 수 있는 사주예요. 어디에 쓰는지 한 달만 적어보면 답이 보여요.', '돈이 많이 오가는 사주예요. 버는 것보다 붙잡아두는 장치가 먼저예요.'],
-    now: [{ title: '올해는 지키는 게 버는 거예요', line: '새로 벌이기보다 고정 지출을 줄이는 쪽이 이득이에요. 안 쓰는 구독부터 끊어보세요.' }, { title: '들어올 때 따로 떼어두세요', line: '올해는 재물 기운이 들어와요. 들어온 날 바로 나눠두면 연말에 손에 남아요.' }],
+    now: [{ title: '지키는 게 버는 거예요', line: '새로 벌이기보다 고정 지출을 줄이는 쪽이 이득이에요. 안 쓰는 구독부터 끊어보세요.' }, { title: '들어올 때 따로 떼어두세요', line: '올해는 재물 기운이 들어와요. 들어온 날 바로 나눠두면 연말에 손에 남아요.' }],
   },
-  {
-    q: '사람한테 지쳤어요', group: 0,
+  people: {
+    group: 0, power: '어울리는',
     me: ['혼자 버텨온 사주예요. 많은 사람 말고 편한 한 사람이면 충분해요.', '사람과 적당히 섞이는 사주예요. 지친 건 성격이 아니라 만남이 많아서예요.', '주변에 늘 사람이 많은 사주예요. 다 챙기려다 지쳐요. 순서를 정해도 괜찮아요.'],
     now: [{ title: '잠깐 거리를 둬도 돼요', line: '올해는 넓히기보다 정리하기 좋은 때예요. 답장이 조금 늦어도 큰일 나지 않아요.' }, { title: '새 사람이 숨통을 틔워줘요', line: '올해는 나와 비슷한 사람이 들어와요. 늘 만나던 자리 말고 새 모임에 가보세요.' }],
   },
-  {
-    q: '공부가 잘 안돼요', group: 4,
+  study: {
+    group: 4, power: '배우는',
     me: ['책상보다 직접 해보면서 배우는 사주예요. 문제부터 풀고 이론을 보세요.', '꾸준히 하면 느는 사주예요. 시간보다 매일 같은 자리를 정하는 게 효과적이에요.', '생각이 많아 시작이 늦어요. 계획표는 그만 고치고 10분만 해보세요.'],
     now: [{ title: '양을 줄이고 매일 하세요', line: '올해는 한 번에 몰아치면 금방 지쳐요. 하루 분량을 절반으로 줄이면 오히려 끝까지 가요.' }, { title: '지금 하면 쌓여요', line: '올해는 배움의 기운이 들어와요. 시험이나 자격증에 도전하기 좋은 때예요.' }],
   },
-  {
-    q: '그냥 답답해요', group: 1,
+  gloom: {
+    group: 1, power: '풀어내는',
     me: ['속에 쌓아두는 사주예요. 답답한 게 당연해요. 누구에게든 오늘 있었던 일부터 말해보세요.', '풀어내는 힘이 있는 사주예요. 산책이든 노래든 몸을 쓰면 금방 가벼워져요.', '머리와 입이 늘 바쁜 사주예요. 오늘은 아무것도 안 하는 시간을 먼저 만드세요.'],
     now: [{ title: '지금은 충전하는 때예요', line: '올해는 속도를 늦춰도 뒤처지지 않아요. 잘 자고 잘 먹는 것부터 챙기세요.' }, { title: '곧 출구가 보여요', line: '올해는 막힌 걸 풀어내는 기운이 들어와요. 하고 싶었던 걸 작게 시작해보세요.' }],
   },
-]
-
-export const BOND_TEXT: Record<Bond, Card> = {
-  union: { title: '설명 없이 통하는 사이', line: '서로 다른데 이상하게 끌려요. 한 명이 비면 다른 한 명이 딱 채워줘요.' },
-  twin: { title: '거울 보는 것 같은 사이', line: '생각하는 게 비슷해서 편해요. 고집 부리는 순간까지 똑같은 게 함정이에요.' },
-  give: { title: '내가 자꾸 챙겨주게 되는 사이', line: '도와주고 싶은 마음이 절로 들어요. 가끔은 받기도 해야 오래가요.' },
-  take: { title: '같이 있으면 충전되는 사이', line: '친구가 나를 북돋워줘요. 고맙다는 말만 제때 하면 완벽해요.' },
-  lead: { title: '내가 이끌고 친구가 맞춰주는 사이', line: '내가 정하면 일이 빨라져요. 뭐 먹을지는 친구에게 먼저 물어보세요.' },
-  follow: { title: '친구가 나를 움직이게 하는 사이', line: '친구 덕에 안 하던 걸 하게 돼요. 부담스러운 날은 솔직하게 말해도 괜찮아요.' },
 }
-export const MATCH_DAY: Record<Relation, string> = {
-  pair: '생활 리듬이 잘 맞아요. 여행을 같이 가도 싸울 일이 적어요.', trio: '같은 목표가 생기면 최고의 팀이 돼요. 뭐든 같이 해보세요.', same: '습관이 닮아서 편해요. 대신 둘 다 귀찮아하는 일은 아무도 안 해요.',
-  none: '크게 부딪히는 데가 없어요. 자주 안 봐도 어제 본 것 같아요.', friction: '사소한 데서 삐걱거려요. 돈과 약속 시간만 확실히 하면 돼요.', awkward: '이유 없이 서운할 때가 있어요. 넘겨짚지 말고 바로 물어보세요.', clash: '생활 방식이 정반대예요. 부딪히는 만큼 서로에게 자극이 돼요.',
+/** 그 기운이 [없을 때, 적당할 때, 많을 때] */
+export const LEVELS = ['하나도 없어요', '적당해요', '넘쳐요']
+
+export const BOND_TEXT: Record<Pairing, Record<Bond, Card>> = {
+  match: {
+    union: { title: '설명 없이 통하는 사이', line: '서로 다른데 이상하게 끌려요. 한 명이 비면 다른 한 명이 딱 채워줘요.' },
+    twin: { title: '거울 보는 것 같은 사이', line: '생각하는 게 비슷해서 편해요. 고집 부리는 순간까지 똑같은 게 함정이에요.' },
+    give: { title: '내가 자꾸 챙겨주게 되는 사이', line: '도와주고 싶은 마음이 절로 들어요. 가끔은 받기도 해야 오래가요.' },
+    take: { title: '같이 있으면 충전되는 사이', line: '친구가 나를 북돋워줘요. 고맙다는 말만 제때 하면 완벽해요.' },
+    lead: { title: '내가 이끌고 친구가 맞춰주는 사이', line: '내가 정하면 일이 빨라져요. 뭐 먹을지는 친구에게 먼저 물어보세요.' },
+    follow: { title: '친구가 나를 움직이게 하는 사이', line: '친구 덕에 안 하던 걸 하게 돼요. 부담스러운 날은 솔직하게 말해도 괜찮아요.' },
+  },
+  lover: {
+    union: { title: '자석처럼 끌리는 사이', line: '성격은 다른데 자꾸 붙어 있게 돼요. 서로 없는 걸 가져서 질릴 틈이 없어요.' },
+    twin: { title: '연인 반, 베프 반인 사이', line: '취향도 말투도 닮아서 편해요. 싸울 때도 똑같이 버티니 한 명은 먼저 웃어주세요.' },
+    give: { title: '내가 더 챙겨주고 싶은 사이', line: '해주는 게 즐거운 사이예요. 받고 싶은 것도 말해야 애인도 챙겨줄 수 있어요.' },
+    take: { title: '옆에만 있어도 힘이 나는 사이', line: '애인이 나를 든든하게 받쳐줘요. 당연해지기 전에 고맙다고 자주 말하세요.' },
+    lead: { title: '내가 운전대 잡는 사이', line: '데이트 계획은 내가 짤 때 술술 풀려요. 가끔은 애인이 고른 길로도 가보세요.' },
+    follow: { title: '못 이기는 척 따라가는 사이', line: '애인 덕분에 새로운 걸 자꾸 해봐요. 싫은 건 웃으면서 싫다고 하면 돼요.' },
+  },
+}
+export const MATCH_DAY: Record<Pairing, Record<Relation, string>> = {
+  match: {
+    pair: '생활 리듬이 잘 맞아요. 여행을 같이 가도 싸울 일이 적어요.', trio: '같은 목표가 생기면 최고의 팀이 돼요. 뭐든 같이 해보세요.', same: '습관이 닮아서 편해요. 대신 둘 다 귀찮아하는 일은 아무도 안 해요.',
+    none: '크게 부딪히는 데가 없어요. 자주 안 봐도 어제 본 것 같아요.', friction: '사소한 데서 삐걱거려요. 돈과 약속 시간만 확실히 하면 돼요.', awkward: '이유 없이 서운할 때가 있어요. 넘겨짚지 말고 바로 물어보세요.', clash: '생활 방식이 정반대예요. 부딪히는 만큼 서로에게 자극이 돼요.',
+  },
+  lover: {
+    pair: '같이 사는 상상이 잘 되는 사이예요. 쉬는 날 보내는 방식이 비슷해요.', trio: '같이 꿈꾸는 게 있을 때 더 단단해져요. 여행이든 저축이든 하나 정해보세요.', same: '습관이 닮아서 편해요. 대신 둘 다 미루는 일은 끝까지 안 해요.',
+    none: '크게 부딪히는 데가 없어요. 잔잔한 대신 가끔 깜짝 데이트가 필요해요.', friction: '연락 횟수 같은 작은 걸로 다퉈요. 둘만의 규칙을 정하면 확 줄어요.', awkward: '말 안 해도 알 거라 믿다가 서운해져요. 서운한 건 그날 말하세요.', clash: '생활 방식이 정반대예요. 맞추려 하기보다 각자 시간을 두면 오래가요.',
+  },
 }
 export const matchWord = (n: number) => (n >= 88 ? '국물까지 원샷' : n >= 75 ? '찰떡이에요' : n >= 62 ? '잘 어울려요' : n >= 50 ? '볼수록 정들어요' : '달라서 재밌어요')

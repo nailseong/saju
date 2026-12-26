@@ -1,14 +1,14 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { allShareCards, shareCrowd, shareMatch, shareMe, sharePage, shareWorry, shareYear } from '../src/share'
+import { allShareCards, shareAsk, shareMatch, shareMe, sharePage, shareWorry, shareYear } from '../src/share'
 // @ts-expect-error 타입 선언이 없는 검증용 라이브러리
 import { Solar } from 'lunar-javascript'
 import { EMPTY, parseBirth, readSaju } from '../src/birth'
 import { josa } from '../src/content'
 import { isValidYmd, lunarToSolar, seoulToUtc } from '../src/engine/calendar'
-import { buildCohort, type Lens } from '../src/engine/cohort'
+import { lensesOf, rankBy, shareBy, type Lens, type Self } from '../src/engine/cohort'
 import { daeunOf } from '../src/engine/daeun'
-import { matchOf } from '../src/engine/match'
+import { decodePerson, encodePerson, matchOf } from '../src/engine/match'
 import { fortuneOf, fortuneYear, relationOf, samjaeOf } from '../src/engine/fortune'
 import { BRANCHES, BRANCHES_HANJA, STEMS, ambiguityOf, STEMS_HANJA, chartFromBirth, tenGodOfBranch, traitsOf, yearPillar, type Chart, type Pillar } from '../src/engine/saju'
 
@@ -142,27 +142,41 @@ describe('운세', () => {
 describe('비교 집단', () => {
   const lenses: Lens[] = ['age', 'animal', 'hour', 'nature']
   const a = at(1993, 5, 12, 9, 10), b = at(1999, 11, 3, 22, 40)
+  const self = (c: Chart, birthYear: number | null): Self => ({ yearB: c.year.b, dayS: c.day.s, timed: !!c.hour, hourB: c.hour?.b ?? null, birthYear })
+  const rank = (l: Lens, c: Chart, y: number) => rankBy(l, self(c, y), fortuneOf(c, traitsOf(c), 2027).score, (p, t) => fortuneOf(p, t, 2027).score)
   it('비율 합이 100이고 렌즈마다 결과가 다르다', () => {
     const seen = new Set<string>()
     for (const [c, y] of [[a, 1993], [b, 1999]] as const) for (const l of lenses) {
-      const k = buildCohort(l, c, y, 2027)
-      expect(k.histogram.reduce((x, n) => x + n)).toBe(k.size)
-      expect(k.groups.reduce((x, g) => x + g.share, 0)).toBeCloseTo(100)
-      expect(k.groups.some((g) => g.key === k.myGroup)).toBe(true)
-      seen.add([k.avg, k.higherThan.toFixed(1), k.groups[0].key, k.dominantShare.map(Math.round)].join())
+      const share = shareBy(l, self(c, y), 5, (_, t) => t.dominant), k = rank(l, c, y)
+      expect(share.reduce((x, n) => x + n)).toBeCloseTo(100)
+      expect(k.rank).toBeGreaterThan(0)
+      expect(k.rank).toBeLessThan(101)
+      seen.add([k.rank, ...share.map((n) => n.toFixed(1))].join())
     }
     expect(seen.size).toBe(8)
   })
+  it('같은 조건의 사람만 센다', () => {
+    const me = self(a, 1993), only = (l: Lens, ok: (c: Chart) => boolean) => shareBy(l, me, 2, (c) => +ok(c))[1]
+    expect(only('animal', (c) => c.year.b === a.year.b)).toBe(100)
+    expect(only('hour', (c) => c.hour!.b === a.hour!.b)).toBe(100)
+    expect(only('nature', (c) => c.day.s === a.day.s)).toBe(100)
+    // 1960~2019년에 닭띠 해는 다섯 번
+    let n = 0; shareBy('animal', me, 1, () => (n++, 0))
+    expect(Math.abs(n / 12 - 5 * 365.25)).toBeLessThan(4)
+  })
+  it('모르는 정보로는 비교하지 않는다', () => {
+    expect(lensesOf(self(a, 1993))).toEqual(lenses)
+    expect(lensesOf({ ...self(a, null), hourB: null })).toEqual(['animal', 'nature'])
+  })
   it('빠르다', () => {
     const t = performance.now()
-    lenses.forEach((l) => buildCohort(l, a, 1993, 2027))
-    const ms = performance.now() - t
-    expect(ms).toBeLessThan(1500)
+    lenses.forEach((l) => rank(l, a, 1993))
+    expect(performance.now() - t).toBeLessThan(1500)
   })
   it('점수와 강약이 한쪽으로 쏠리지 않는다', () => {
-    const k = buildCohort('age', a, 1993, 2027)
-    expect(Math.max(...k.histogram) / k.size).toBeLessThan(0.25)
-    expect(k.histogram.filter((n) => n > 0).length).toBeGreaterThan(8)
+    const { histogram } = rank('age', a, 1993)
+    expect(Math.max(...histogram) / histogram.reduce((x, n) => x + n)).toBeLessThan(0.25)
+    expect(histogram.filter((n) => n > 0).length).toBeGreaterThan(8)
     let strong = 0, n = 0
     for (let d = 0; d < 7300; d++) {
       const t = new Date(Date.UTC(1980, 0, 1 + d))
@@ -195,6 +209,20 @@ describe('궁합', () => {
   it('천간합을 알아본다 (갑·기)', () => {
     let d = 1; while (at(1995, 8, d, 12).day.s !== 0) d++
     expect(matchOf(person(1995, 8, d), person(1995, 8, d + 5)).bond).toBe('union')
+  })
+})
+
+describe('초대 링크', () => {
+  const read = (date: { y: number; m: number; d: number }, time: { h: number; mi: number } | null) => readSaju(date, time)
+  it('코드로 주고받아도 궁합 결과가 같다', () => {
+    for (let i = 0; i < 400; i++) {
+      const a = read({ y: 1950 + (i % 70), m: 1 + (i % 12), d: 1 + (i % 28) }, i % 3 ? { h: i % 24, mi: 10 } : null)
+      const b = read({ y: 1960 + ((i * 7) % 60), m: 1 + ((i * 5) % 12), d: 1 + ((i * 11) % 28) }, { h: (i * 5) % 24, mi: 40 })
+      for (const couple of [false, true]) expect(matchOf(decodePerson(encodePerson(a))!, decodePerson(encodePerson(b))!, couple)).toEqual(matchOf(a, b, couple))
+    }
+  })
+  it('망가진 코드는 받지 않는다', () => {
+    for (const x of [undefined, '', 'abc', '60030131', '1113013', '111901111', '11b99999', '00a04040', '<script>']) expect(decodePerson(x), x).toBeNull()
   })
 })
 
@@ -236,7 +264,7 @@ describe('공유 페이지', () => {
   })
   it('화면에서 만드는 카드는 모두 페이지가 있다', () => {
     const ids = new Set(cards.map((c) => c.id))
-    for (const c of [shareMe(9, true), shareYear(2027, 9, true), shareCrowd(100, 2027), shareWorry(5, 1), shareWorry(null, 0), shareMatch(null), shareMatch('union')]) expect(ids.has(c.id), c.id).toBe(true)
+    for (const c of [shareMe(9, true), shareYear(2027, 9, true), shareWorry('gloom', 1), shareWorry('work', 0), shareAsk('match'), shareAsk('lover'), shareMatch('match', 'union'), shareMatch('lover', 'twin')]) expect(ids.has(c.id), c.id).toBe(true)
   })
   it('따옴표가 든 제목도 안전하게 들어간다', () => {
     const html = sharePage(shareMe(0, false), 'https://x.test/')

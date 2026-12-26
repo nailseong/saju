@@ -9,11 +9,11 @@ import { renderToStaticMarkup } from 'react-dom/server'
 
 const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' })
 const { Cup } = await vite.ssrLoadModule('/src/ui/Cup.tsx')
+const { FLAVORS } = await vite.ssrLoadModule('/src/flavors.ts')
 const TINT = ['#cfe9b9', '#ffc9b3', '#ffe193', '#dbe1ea', '#bcdcf5']
 const cards = [
   ...Array.from({ length: 10 }, (_, s) => ({ id: `me-${s}`, bg: TINT[s >> 1], cups: [{ stem: s }] })),
-  ...Object.entries({ year: '#ffe193', love: '#ffd3da', work: '#d9e2e0', worry: '#dcecb9', match: '#ffd9b0', crowd: '#cfe9b9' })
-    .map(([id, bg]) => ({ id, bg, cups: [{ flavor: id }] })),
+  ...FLAVORS.filter((f) => f.id !== 'me').map((f) => ({ id: f.id, bg: f.tint || '#ffe193', cups: [{ flavor: f.id }] })),
 ]
 const cell = (c) => `<div class="c" style="background:${c.bg}">${c.cups.map((p) => renderToStaticMarkup(h(Cup, { ...p, size: 420, steam: true }))).join('')}<b>한컵사주</b></div>`
 const font = resolve('node_modules/@fontsource/jua/files/jua-korean-400-normal.woff2')

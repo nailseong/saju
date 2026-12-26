@@ -12,6 +12,8 @@ const sharePages = (): Plugin => ({
     for (const c of allShareCards(new Date().getFullYear())) {
       this.emitFile({ type: 'asset', fileName: `s/${c.id}.html`, source: sharePage(c, SITE) })
     }
+    // 없어진 맛의 옛 공유 링크는 첫 화면으로 보낸다
+    this.emitFile({ type: 'asset', fileName: '404.html', source: `<!doctype html><meta charset="utf-8"><title>한컵사주</title><script>location.replace('/saju/')</script><a href="/saju/">한컵사주 열기</a>` })
   },
 })
 
