@@ -165,6 +165,20 @@ h1, h2, h3, .logo, .primary { font-family: var(--display); font-weight: 400; }
 .lenses button { min-height: 62px; border-radius: 18px; background: color-mix(in srgb, var(--paper) 60%, transparent); font-weight: 700; font-size: 15px; line-height: 1.35; padding: 6px 2px; }
 .lenses span { display: block; font-size: 12px; font-weight: 500; }
 .lenses [aria-pressed='true'] { background: var(--ink); color: var(--paper); }
+.peek { text-align: center; padding: 14px 16px 18px; }
+.peek .lenses { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; }
+.peek .lenses button { background: var(--rim); min-height: 56px; }
+.peek .lenses [aria-pressed='true'] { background: var(--ink); }
+.peek h2 { font-size: 20px; line-height: 1.35; margin-top: 16px; text-wrap: balance; }
+.peek .hist { height: 72px; }
+.peek .note { font-size: 12px; margin-top: 12px; }
+.shares { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; align-items: end; margin-top: 14px; font-size: 14px; }
+.shares span { display: grid; justify-items: center; }
+.shares i { width: 100%; max-width: 44px; margin: 2px 0 5px; border-radius: 6px 6px 2px 2px; background: #e6d8bc; }
+.shares b { font-family: var(--display); font-weight: 400; font-size: 16px; line-height: 1.3; }
+.shares .mine { font-weight: 700; }
+.shares .mine i { background: var(--red); }
+.shares .mine b { color: #b92a17; }
 .rank { text-align: center; }
 .rank > p:first-child { font-weight: 600; }
 .rank h1 { font-size: 38px; line-height: 1.25; }

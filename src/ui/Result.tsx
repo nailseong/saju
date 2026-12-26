@@ -9,9 +9,8 @@ import {
 } from '../content'
 import { Cup } from './Cup'
 import { Radar } from './Radar'
-import type { Tab } from '../flavors'
 
-export type Props = { r: Reading; go: (t: Tab) => void; onShare: (text: string) => void }
+export type Props = { r: Reading; onShare: (text: string) => void }
 /** 공유 문구를 화면 아래 공유 버튼에 알려준다 */
 export const useShare = (onShare: (text: string) => void, text: string) => useEffect(() => onShare(text), [onShare, text])
 
@@ -22,7 +21,7 @@ export const DoDont = ({ yes, no }: { yes: string; no: string }) => (
   </dl>
 )
 
-export function Me({ r, go, onShare }: Props) {
+export function Me({ r, onShare }: Props) {
   const { chart, traits } = r
   const text = STEM_TEXT[traits.me]
   const lack = traits.lacking[0]
@@ -75,7 +74,7 @@ export function Me({ r, go, onShare }: Props) {
         </details>
         {!chart.hour && <p className="note">태어난 시간 없이 여섯 글자로 봤어요.{r.onBoundary && ' 절기가 바뀌는 날에 태어나서, 시간을 넣으면 연·월 기둥이 달라질 수 있어요.'}</p>}
       </section>
-      <button className="secondary" onClick={() => go('crowd')}>같은 띠, 같은 년생과 비교하기</button>
+      <CrowdPeek r={r} about="nature" />
     </>
   )
 }
@@ -107,7 +106,7 @@ function DecadeCard({ r }: { r: Reading }) {
   )
 }
 
-export function Year({ r, go, onShare }: Props) {
+export function Year({ r, onShare }: Props) {
   const { fortune: f, traits, say } = r
   const yp = yearPillar(r.year)
   const text = YEAR_TEXT[f.god][+traits.strong]
@@ -126,30 +125,76 @@ export function Year({ r, go, onShare }: Props) {
         <h2>변화</h2><p>{say(meetText(f.meet))}</p>
       </section>
       <DoDont yes={text.do} no={text.dont} />
-      <button className="secondary" onClick={() => go('crowd')}>같은 띠, 같은 년생과 비교하기</button>
+      <CrowdPeek r={r} about="year" />
     </>
   )
 }
 
 const LENSES: Lens[] = ['age', 'animal', 'hour', 'nature']
 
-export function Crowd({ r, onShare }: Props) {
+const KINDS: Record<Lens, string> = { age: '같은 년생', animal: '같은 띠', hour: '같은 생시', nature: '같은 기운' }
+
+function useCohort(r: Reading) {
   const [lens, setLens] = useState<Lens>('age')
-  const { chart, traits, fortune, birthYear, say } = r
-  const topping = STEM_TEXT[traits.me].topping
+  const { chart, traits, birthYear, year } = r
   const names: Record<Lens, string> = {
     age: `${String(birthYear).slice(2)}년생`,
     animal: `${ANIMALS[chart.year.b]}띠`,
-    hour: chart.hour ? `${BRANCHES[chart.hour.b]}시생` : '같은 생시',
-    nature: topping,
+    hour: chart.hour ? `${BRANCHES[chart.hour.b]}시생` : '?',
+    nature: STEM_TEXT[traits.me].topping,
   }
-  const kinds: Record<Lens, string> = { age: '같은 년생', animal: '같은 띠', hour: '같은 생시', nature: '같은 기운' }
   const cohort = useMemo(
-    () => (lens === 'hour' && !chart.hour ? null : buildCohort(lens, chart, birthYear, r.year)),
-    [lens, chart, birthYear, r.year],
+    () => (lens === 'hour' && !chart.hour ? null : buildCohort(lens, chart, birthYear, year)),
+    [lens, chart, birthYear, year],
   )
+  return { lens, setLens, names, cohort }
+}
+
+function LensPicker({ lenses, lens, names, onPick }: { lenses: Lens[]; lens: Lens; names: Record<Lens, string>; onPick: (l: Lens) => void }) {
+  return (
+    <div className="lenses" role="group" aria-label="비교할 사람들">
+      {lenses.map((l) => <button key={l} aria-pressed={l === lens} onClick={() => onPick(l)}><span>{KINDS[l]}</span>{names[l]}</button>)}
+    </div>
+  )
+}
+
+/** 결과 아래에 이어붙이는 한 장짜리 비교. nature는 타고난 기운, year는 올해 점수를 견준다. */
+function CrowdPeek({ r, about }: { r: Reading; about: 'nature' | 'year' }) {
+  const { lens, setLens, names, cohort: k } = useCohort(r)
+  if (!k) return null
+  const mine = r.traits.dominant
+  const same = Math.round(k.dominantShare[mine])
+  const top = Math.max(...k.dominantShare)
+  return (
+    <section className="card peek">
+      <LensPicker lenses={r.chart.hour ? LENSES : LENSES.filter((l) => l !== 'hour')} lens={lens} names={names} onPick={setLens} />
+      {about === 'year' ? (
+        <>
+          <h2>{names[lens]} 100명 중 {rankOf(k)}번째로 잘 풀려요</h2>
+          <Histogram k={k} name={names[lens]} score={r.fortune.score} />
+        </>
+      ) : (
+        <>
+          <h2>{names[lens]} 100명 중 {same < 1 ? '1명도 안 되게' : `${same}명이`} 나처럼 {josa(ELEMENTS[mine].name, '이/가')} 제일 많아요</h2>
+          <div className="shares" role="img" aria-label={ELEMENTS.map((e, i) => `${e.name} ${Math.round(k.dominantShare[i])}명`).join(', ')}>
+            {ELEMENTS.map((e, i) => (
+              <span key={e.key} className={i === mine ? 'mine' : ''}>
+                <b>{Math.round(k.dominantShare[i])}</b><i style={{ height: `${Math.max(4, (k.dominantShare[i] / top) * 56)}px` }} />{e.name}
+              </span>
+            ))}
+          </div>
+        </>
+      )}
+      <p className="note">실제 이용자가 아니라 가능한 사주를 모두 계산한 결과예요.</p>
+    </section>
+  )
+}
+
+export function Crowd({ r, onShare }: Props) {
+  const { lens, setLens, names, cohort } = useCohort(r)
+  const { chart, traits, fortune, birthYear, say } = r
   const rank = cohort && rankOf(cohort)
-  useShare(onShare, rank ? `${kinds[lens]} 100명 중에 내 ${r.year}년 운세가 ${rank}번째래. 너는 몇 번째야?` : `내 ${r.year}년 운세는 ${fortune.score}점이래. 너는?`)
+  useShare(onShare, rank ? `${KINDS[lens]} 100명 중에 내 ${r.year}년 운세가 ${rank}번째래. 너는 몇 번째야?` : `내 ${r.year}년 운세는 ${fortune.score}점이래. 너는?`)
   const common: Record<Lens, string> = {
     age: AGE_TEXT[(((birthYear - 4) % 10) + 10) % 10 >> 1],
     animal: [ANIMAL_YEAR_TEXT[relationOf(chart.year.b, yearPillar(r.year).b)], SAMJAE_TEXT[samjaeOf(chart.year.b, r.year)]].join(' '),
@@ -158,11 +203,7 @@ export function Crowd({ r, onShare }: Props) {
   }
   return (
     <>
-      <div className="lenses" role="group" aria-label="비교할 사람들">
-        {LENSES.map((l) => (
-          <button key={l} aria-pressed={l === lens} onClick={() => setLens(l)}><span>{kinds[l]}</span>{l === 'hour' && !chart.hour ? '?' : names[l]}</button>
-        ))}
-      </div>
+      <LensPicker lenses={LENSES} lens={lens} names={names} onPick={setLens} />
       {!cohort ? (
         <section className="card empty">
           <Cup stem={null} size={110} />
@@ -178,10 +219,26 @@ export function Crowd({ r, onShare }: Props) {
 
 const rankOf = (k: Cohort) => Math.min(100, Math.max(1, Math.round(100 - k.higherThan)))
 
+function Histogram({ k, name, score }: { k: Cohort; name: string; score: number }) {
+  const top = Math.max(...k.histogram)
+  return (
+    <div>
+      <div className="hist" role="img" aria-label={`${name} 점수 분포. 평균 ${k.avg}점, 나는 ${score}점`}>
+        {k.histogram.map((n, i) => (
+          <span key={i} className={i === binOf(score) ? 'mine' : ''}>
+            {i === binOf(score) && <em>나</em>}
+            <i style={{ height: `${Math.max(3, (n / top) * 100)}%` }} />
+          </span>
+        ))}
+      </div>
+      <div className="axis" aria-hidden="true"><span>쉬어가는 해</span><span>잘 풀리는 해</span></div>
+    </div>
+  )
+}
+
 function CohortView({ k, name, common, r, score }: { k: Cohort; name: string; common: string; r: Reading; score: number }) {
   const rank = rankOf(k)
   const diff = score - k.avg
-  const top = Math.max(...k.histogram)
   const mine = r.traits.dominant
   const usual = k.dominantShare.indexOf(Math.max(...k.dominantShare))
   const pct = (n: number) => (n < 1 ? '1% 미만' : `${Math.round(n)}%`)
@@ -215,15 +272,7 @@ function CohortView({ k, name, common, r, score }: { k: Cohort; name: string; co
       <section className="card rank">
         <p>{name} 100명을 잘 풀리는 순서로 세우면</p>
         <h1>나는 {rank}번째</h1>
-        <div className="hist" role="img" aria-label={`${name} 점수 분포. 평균 ${k.avg}점, 나는 ${score}점`}>
-          {k.histogram.map((n, i) => (
-            <span key={i} className={i === binOf(score) ? 'mine' : ''}>
-              {i === binOf(score) && <em>나</em>}
-              <i style={{ height: `${Math.max(3, (n / top) * 100)}%` }} />
-            </span>
-          ))}
-        </div>
-        <div className="axis" aria-hidden="true"><span>쉬어가는 해</span><span>잘 풀리는 해</span></div>
+        <Histogram k={k} name={name} score={score} />
         <p className="versus"><span>평균 <b>{k.avg}점</b></span><span>나 <b>{score}점</b></span><span>{diff === 0 ? '딱 평균' : <b>{diff > 0 ? '+' : '−'}{Math.abs(diff)}</b>}</span></p>
       </section>
 

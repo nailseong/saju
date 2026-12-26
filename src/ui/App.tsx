@@ -63,7 +63,7 @@ export function App() {
         <a className="logo" href="#">한컵사주</a>
         <a className="again" href="#">다른 맛 고르기</a>
       </header>
-      <main key={tab} className="result"><View r={reading} go={go} onShare={setShareText} /></main>
+      <main key={tab} className="result"><View r={reading} onShare={setShareText} /></main>
       <ShareBar text={shareText} />
     </div>
   )
