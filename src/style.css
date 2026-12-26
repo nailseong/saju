@@ -262,3 +262,12 @@ h1, h2, h3, .logo, .primary { font-family: var(--display); font-weight: 400; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* 내 컵 더 맛있게 먹는 법 */
+.recipe { width: 100%; margin: 8px 0 14px; border-collapse: collapse; table-layout: fixed; font-size: 15px; line-height: 1.45; text-align: left; }
+.recipe td, .recipe th { padding: 10px 8px 10px 0; border-bottom: 1px solid var(--rim); vertical-align: top; font-weight: 500; }
+.recipe tr > :first-child { width: 58px; font-size: 14px; color: var(--soft); }
+.recipe thead th { padding-top: 4px; font-size: 13px; font-weight: 700; }
+.recipe thead .tag { display: block; width: fit-content; margin: 5px 0 0; font-size: 15px; }
+.recipe span { display: block; }
+.recipe i { display: inline-block; width: 13px; height: 13px; margin-right: 6px; border: 1px solid #b9a98f; border-radius: 50%; vertical-align: -1px; }

@@ -35,8 +35,17 @@ describe('풀이 문구', () => {
   it('굵게 표시가 짝이 맞고 제목과 할 일에는 없다', () => {
     const all = walk([content, flavors])
     expect(all.filter((t) => t.split('*').length % 2 === 0)).toEqual([])
-    const titles = [content.STEM_TEXT.map((x) => [x.title, x.brief]), content.ADVICE, content.YEAR_TEXT.flat().map((x) => [x.title, x.do, x.dont]), flavors.LOVE_STYLE.map((x) => x.title), flavors.WORK_STYLE.map((x) => x.title), flavors.POT.map((x) => x.title), Object.values(flavors.WORRIES).map((w) => w.now.map((x) => x.title))]
+    const titles = [content.STEM_TEXT.map((x) => [x.title, x.brief]), content.YEAR_TEXT.flat().map((x) => [x.title, x.do, x.dont]), flavors.LOVE_STYLE.map((x) => x.title), flavors.WORK_STYLE.map((x) => x.title), flavors.POT.map((x) => x.title), Object.values(flavors.WORRIES).map((w) => w.now.map((x) => x.title))]
     expect(walk(titles).filter((t) => t.includes('*'))).toEqual([])
+  })
+  it('맛있게 먹는 법은 좋은 기운과 버거운 기운이 다르고, 힘이 약하면 받쳐주는 쪽을 넣는다', () => {
+    for (let me = 0; me < 10; me++) for (const strong of [false, true]) for (let k = 0; k < 25; k++) {
+      const counts = [1, 1, 1, 1, 1]; counts[me >> 1]++; counts[k % 5]++; counts[Math.floor(k / 5)]++
+      const { good, much, why } = content.recipeOf({ me, counts, strong }), g = (good - (me >> 1) + 5) % 5, m = (much - (me >> 1) + 5) % 5
+      expect([4, 0].includes(g)).toBe(!strong)
+      expect([4, 0].includes(m)).toBe(strong)
+      expect(why).not.toMatch(/undefined/)
+    }
   })
   it('마지막 문장만 형광펜으로 떼어낸다', () => {
     expect(sentences('첫째예요. "너도 좋지?"라고 묻지만 답은 있죠? "오, 좋은데?" 하고 있어요. 끝!')).toEqual(['첫째예요.', '"너도 좋지?"라고 묻지만 답은 있죠?', '"오, 좋은데?" 하고 있어요.', '끝!'])

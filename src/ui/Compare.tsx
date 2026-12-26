@@ -18,14 +18,14 @@ export type Topic =
   /** 점수로 줄 세웠을 때 몇 번째인지 */
   | { type: 'rank'; mark: Mark; score: (c: Chart, t: Traits) => number; title: (name: string, rank: number) => string; axis: [string, string]; more?: (lens: Lens) => string }
 
-/** 비교 카드가 화면에 반쯤 보이면 한 번 기록한다 */
-export function useSeen(tab: Tab) {
+/** 카드가 화면에 반쯤 보이면 한 번 기록한다 */
+export function useSeen(tab: Tab, name: 'compare_view' | 'recipe_view' = 'compare_view') {
   const box = useRef<HTMLElement>(null)
   useEffect(() => {
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); track('compare_view', { tab }) } }, { threshold: 0.5 })
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); track(name, { tab }) } }, { threshold: 0.5 })
     io.observe(box.current!)
     return () => io.disconnect()
-  }, [tab])
+  }, [tab, name])
   return box
 }
 

@@ -5,13 +5,13 @@ import type { Lens } from '../engine/cohort'
 import { fortuneOf, relationOf, samjaeOf } from '../engine/fortune'
 import { BRANCHES, BRANCHES_HANJA, STEMS, STEMS_HANJA, branchElement, stemElement, tenGodOfBranch, tenGodOfStem, yearPillar, type Pillar } from '../engine/saju'
 import {
-  ADVICE, AGE_TEXT, DECADE_TEXT, ANIMALS, ANIMAL_YEAR_TEXT, DOMINANT_TEXT, ELEMENTS, GOD_NAMES, GOD_YEAR, HOUR_TEXT, LACKING_TEXT, NO_LACKING,
-  SAMJAE_TEXT, STEM_TEXT, YEAR_COLORS, YEAR_TEXT, balanceText, josa, meetText, scoreWord,
+  AGE_TEXT, DECADE_TEXT, ANIMALS, ANIMAL_YEAR_TEXT, DOMINANT_TEXT, ELEMENTS, FLAVOR, GOD_NAMES, GOD_YEAR, HOUR_TEXT, LACKING_TEXT, NO_LACKING,
+  SAMJAE_TEXT, STEM_TEXT, YEAR_COLORS, YEAR_TEXT, balanceText, josa, meetText, recipeOf, scoreWord,
 } from '../content'
 import { Cup } from './Cup'
 import type { Tab } from '../flavors'
 import { shareMe, shareYear, type ShareCard } from '../share'
-import { Compare, selfOf } from './Compare'
+import { Compare, selfOf, useSeen } from './Compare'
 import { YearScores } from './Graphs'
 import { Radar } from './Radar'
 import { Read } from './Read'
@@ -37,7 +37,6 @@ export function Me({ r, onShare }: Props) {
   const lack = traits.lacking[0]
   const letters = traits.counts.reduce((a, b) => a + b, 0) === 8 ? '여덟' : '여섯'
   useShare(onShare, shareMe(traits.me, traits.strong))
-  const advice = ADVICE[traits.me][+traits.strong]
   const pillars: [string, Pillar | null][] = [['시', chart.hour], ['일', chart.day], ['월', chart.month], ['연', chart.year]]
   return (
     <>
@@ -55,7 +54,7 @@ export function Me({ r, onShare }: Props) {
         <Read text={lack === undefined ? NO_LACKING : `${letters} 글자 중에 ${josa(ELEMENTS[lack].name, '은/는')} 하나도 없어요. ${LACKING_TEXT[lack]}`} />
       </section>
 
-      <DoDont yes={advice.do} no={advice.dont} />
+      <Recipe r={r} />
 
       {!r.guest && <DecadeCard r={r} />}
 
@@ -89,6 +88,27 @@ export function Me({ r, onShare }: Props) {
         type: 'share', size: 5, mine: traits.dominant, key: (_, t) => t.dominant, what: `${josa(ELEMENTS[traits.dominant].name, '이/가')} 제일 많아요`, names: ELEMENTS.map((e) => e.name),
       }} />
     </>
+  )
+}
+
+const Colors = ({ of }: { of: [string, string][] }) => <>{of.map(([name, hex]) => <span key={name}><i style={{ background: hex }} />{name}</span>)}</>
+
+function Recipe({ r }: { r: Shown }) {
+  const box = useSeen('me', 'recipe_view')
+  const { good, much, why } = recipeOf(r.traits), yes = FLAVOR[good], no = FLAVOR[much]
+  return (
+    <section ref={box} className="card lines">
+      <h2>{r.guest ? '이 컵' : '내 컵'} 더 맛있게 먹는 법</h2>
+      <table className="recipe">
+        <thead><tr><td /><th scope="col">넣으면 꿀맛<b className={`tag el-${ELEMENTS[good].key}`}>{ELEMENTS[good].name}</b></th><th scope="col">많이 넣으면 텁텁<b className={`tag el-${ELEMENTS[much].key}`}>{ELEMENTS[much].name}</b></th></tr></thead>
+        <tbody>
+          <tr><th scope="row">컵 색</th><td><Colors of={yes.colors} /></td><td><Colors of={no.colors} /></td></tr>
+          <tr><th scope="row">먹는 곳</th><td>{yes.place}</td><td>{no.place}</td></tr>
+          <tr><th scope="row">곁들임</th><td>{yes.food}</td><td>{no.much}</td></tr>
+        </tbody>
+      </table>
+      <Read text={why} />
+    </section>
   )
 }
 
