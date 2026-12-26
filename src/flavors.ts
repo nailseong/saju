@@ -33,10 +33,19 @@ export const LOVE_YEAR: Record<Relation, string> = {
   same: '올해의 기운이 배우자 자리와 똑같아요. 그래서 *익숙한 사람이 다시 눈에 들어와요*. 오래 알던 친구라면 반갑지만, 전 애인이라면 왜 헤어졌는지부터 떠올려보세요.',
   none: '올해의 기운이 배우자 자리를 건드리지 않아요. *큰 싸움도 없고 갑작스러운 만남도 없어요*. 가만히 있으면 내년에도 똑같으니 연락 한 통이라도 먼저 해보세요.',
 }
-export const LOVE_STAR = '마침 인연을 뜻하는 기운도 같이 들어와서 기회 자체는 많아요.'
+const STAR_GOOD = '인연을 뜻하는 기운도 같이 들어와서 기회가 더 많아요.'
+const STAR_BAD = '그래도 인연을 뜻하는 기운이 같이 들어와서 가까워질 기회는 충분해요.'
+const STAR_NONE = '그래도 인연을 뜻하는 기운은 들어와서 먼저 움직이면 이어져요.'
+/** 올해의 연애. 인연의 기운이 들어오면 그 말을 한마디 바로 앞에 끼운다. 맨 뒤에 붙이면 형광펜이 거기에 칠해진다 */
+export function loveYear(relation: Relation, star: boolean): string {
+  const text = LOVE_YEAR[relation]
+  if (!star) return text
+  const cut = text.lastIndexOf('. ') + 2
+  return `${text.slice(0, cut)}${relation === 'none' ? STAR_NONE : ['pair', 'trio', 'same'].includes(relation) ? STAR_GOOD : STAR_BAD} ${text.slice(cut)}`
+}
 /** 일간의 오행별 연애 처방 */
 export const LOVE_TIP: Tip[] = [
-  { do: '답장 올 때까지 기다리기', dont: '"자?" 보내기' }, { do: '식었으면 솔직히 말하기', dont: '홧김에 헤어지자 하기' }, { do: '먼저 연락하기', dont: '눈치채주길 기다리기' }, { do: '고마우면 말로 하기', dont: '애인 채점하기' }, { do: '속마음 한마디 꺼내기', dont: '말없이 잠수 타기' },
+  { do: '한 통만 보내고 기다리기', dont: '"자?" 보내기' }, { do: '식었으면 솔직히 말하기', dont: '홧김에 헤어지자 하기' }, { do: '먼저 연락하기', dont: '눈치채주길 기다리기' }, { do: '고마우면 말로 하기', dont: '애인 채점하기' }, { do: '속마음 한마디 꺼내기', dont: '말없이 잠수 타기' },
 ]
 
 /** 월지(사회생활 자리)의 십성 */

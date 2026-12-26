@@ -47,6 +47,13 @@ describe('풀이 문구', () => {
       expect(why).not.toMatch(/undefined/)
     }
   })
+  it('인연의 기운이 들어와도 연애의 한마디는 그대로다', () => {
+    for (const k of Object.keys(flavors.LOVE_YEAR) as (keyof typeof flavors.LOVE_YEAR)[]) {
+      const [plain, star] = [false, true].map((s) => sentences(flavors.loveYear(k, s)))
+      expect(star.at(-1)).toBe(plain.at(-1))
+      expect(star.length).toBe(plain.length + 1)
+    }
+  })
   it('마지막 문장만 형광펜으로 떼어낸다', () => {
     expect(sentences('첫째예요. "너도 좋지?"라고 묻지만 답은 있죠? "오, 좋은데?" 하고 있어요. 끝!')).toEqual(['첫째예요.', '"너도 좋지?"라고 묻지만 답은 있죠?', '"오, 좋은데?" 하고 있어요.', '끝!'])
   })

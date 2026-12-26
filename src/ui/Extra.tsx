@@ -5,7 +5,7 @@ import { relationOf } from '../engine/fortune'
 import { decodePerson, encodePerson, matchOf, type Person } from '../engine/match'
 import { branchElement, stemElement, tenGodOfBranch, yearPillar, type Traits } from '../engine/saju'
 import {
-  BOND_NEUTRAL, BOND_TEXT, FILL_TEXT, IDOL_NEUTRAL, LEVELS, LOVE_STAR, LOVE_STYLE, LOVE_TIP, LOVE_YEAR, WORK_PLACE, WORK_STYLE, WORK_YEAR, WORRIES, bondWhy, comboOf, flavorOf, matchDay, matchWord, scoreWhy,
+  BOND_NEUTRAL, BOND_TEXT, FILL_TEXT, IDOL_NEUTRAL, LEVELS, LOVE_STYLE, LOVE_TIP, WORK_PLACE, WORK_STYLE, WORK_YEAR, WORRIES, bondWhy, comboOf, flavorOf, matchDay, loveYear, matchWord, scoreWhy,
   type Pairing, type WorryId,
 } from '../flavors'
 import { track, useResultLog, type EventProps } from '../log'
@@ -46,7 +46,7 @@ export function Love({ r, onShare }: Props) {
       <section className="card lines">
         <h2>{r.guest ? '연애할 때' : '연애할 때 나'}</h2><Read text={style.line} />
         <h2>{r.year}년에는</h2>
-        <Read text={say(LOVE_YEAR[relationOf(chart.day.b, yearPillar(r.year).b)]) + (star ? ` ${LOVE_STAR}` : '')} />
+        <Read text={say(loveYear(relationOf(chart.day.b, yearPillar(r.year).b), star))} />
       </section>
       <DoDont yes={tip.do} no={tip.dont} />
       <Compare tab="love" guest={!!r.guest} self={selfOf(r)} topic={{
