@@ -1,6 +1,5 @@
-import { STEM_TEXT, YEAR_TEXT } from './content'
-import { bondOf } from './engine/match'
-import { BOND_TEXT, LOVE_STYLE, WORRIES, comboOf, flavorOf, type Pairing, type Tab, type WorryId } from './flavors'
+import { STEM_TEXT, YEAR_TEXT, josa } from './content'
+import { LOVE_STYLE, WORRIES, comboOf, flavorOf, type Pairing, type Tab, type WorryId } from './flavors'
 
 /**
  * 공유 카드. 결과 종류마다 정적 페이지(/s/<id>.html)를 하나씩 만들어 두고 그 링크만 보낸다.
@@ -8,21 +7,22 @@ import { BOND_TEXT, LOVE_STYLE, WORRIES, comboOf, flavorOf, type Pairing, type T
  * 궁합 링크만 # 뒤에 궁합 계산용 기운(engine/match.ts의 코드)을 싣는다. # 뒤는 서버로 전송되지 않는다.
  */
 export type ShareCard = { id: string; tab: Tab; title: string; desc: string; image: string }
+const andOf = (a: number, b: number) => a === b ? `${STEM_TEXT[a].topping} 둘이` : `${josa(STEM_TEXT[a].topping, '이랑/랑')} ${josa(STEM_TEXT[b].topping, '이/가')}`
 const card = (tab: Tab, key: string, title: string, desc: string, image: string = tab): ShareCard => ({ id: key ? `${tab}-${key}` : tab, tab, title, desc, image })
 
 export const shareMe = (stem: number, strong: boolean) =>
-  card('me', `${stem}-${+strong}`, `나는 "${STEM_TEXT[stem].title[+strong]}"`, '너는 무슨 토핑이야? 생일 넣고 3초면 나와.', `me-${stem}`)
+  card('me', `${stem}-${+strong}`, `나는 "${STEM_TEXT[stem].title[+strong]}"`, '무슨 토핑인지 궁금하면 생일만 넣어봐. 3초면 나와.', `me-${stem}`)
 export const shareYear = (year: number, god: number, strong: boolean) =>
-  card('year', `${year}-${god}-${+strong}`, `나의 ${year}년은 "${YEAR_TEXT[god][+strong].title}"`, `너의 ${year}년도 3초 만에 확인해봐.`)
-export const shareLove = (god: number) => card('love', `${god}`, `나의 연애는 "${LOVE_STYLE[god].title}"`, '너의 연애 스타일은 어떤 맛이야?')
+  card('year', `${year}-${god}-${+strong}`, `나의 ${year}년은 "${YEAR_TEXT[god][+strong].title}"`, `${year}년 운세, 생일만 넣으면 3초면 나와.`)
+export const shareLove = (god: number) => card('love', `${god}`, `나의 연애는 "${LOVE_STYLE[god].title}"`, '연애 스타일 궁금하면 생일만 넣어봐. 3초면 나와.')
 export const shareWorry = (id: WorryId, now: 0 | 1) =>
-  card(id, `${now}`, `"${flavorOf(id).name}" 물어봤더니`, `"${WORRIES[id].now[now].title}"래. 너도 물어봐.`)
+  card(id, `${now}`, `"${flavorOf(id).name}" 물어봤더니`, `"${WORRIES[id].now[now].title}"래. 생일만 넣으면 바로 답해줘.`)
 export const shareAsk = (kind: Pairing) =>
-  kind === 'match' ? card(kind, 'ask', '우리 궁합 몇 점일까?', '내 건 넣어뒀어. 네 생일만 넣으면 바로 나와.')
-  : card(kind, 'ask', '우리 진짜 잘 맞을까?', '내 건 넣어뒀어. 자기 생일만 넣으면 바로 나와.')
-/** a가 보내는 사람, b가 상대의 일간. 그림은 순서와 상관없이 조합마다 하나 */
+  kind === 'match' ? card(kind, 'ask', '우리 궁합 몇 점일까?', '내 건 넣어뒀어. 생일만 넣으면 바로 나와.')
+  : card(kind, 'ask', '우리 진짜 잘 맞을까?', '내 건 넣어뒀어. 생일만 넣으면 바로 나와.')
+/** 두 사람의 일간. 상대에게도, 다른 친구에게도 보낼 수 있어서 "우리"나 "너"라고 하지 않는다. 그림은 순서와 상관없이 하나 */
 export const shareMatch = (kind: Pairing, a: number, b: number) =>
-  card(kind, `${a}-${b}`, `우리 둘이 합치면 "${comboOf(a, b)}"`, `${BOND_TEXT[kind][bondOf(a, b)].title}래. 눌러서 점수 확인해봐.`, `pair-${Math.min(a, b)}-${Math.max(a, b)}`)
+  card(kind, `${a}-${b}`, `${andOf(a, b)} 만나면 "${comboOf(a, b)}"`, `${kind === 'lover' ? '커플' : '친구'} 궁합 나왔어. 몇 점인지 눌러서 봐봐.`, `pair-${Math.min(a, b)}-${Math.max(a, b)}`)
 
 /** 빌드할 때 페이지로 만들 카드 전부 */
 export function allShareCards(fromYear: number): ShareCard[] {

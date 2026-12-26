@@ -18,4 +18,4 @@ const sharePages = (): Plugin => ({
 })
 
 // GitHub Pages는 /saju/ 아래에서 서비스된다. 개발 서버는 그대로 루트를 쓴다
-export default defineConfig(({ command, isPreview }) => ({ base: command === 'build' || isPreview ? '/saju/' : '/', plugins: [react(), sharePages()] }))
+export default defineConfig(({ command, isPreview }) => ({ base: command === 'build' || isPreview ? '/saju/' : '/', plugins: [react(), sharePages()], build: { rolldownOptions: { input: ['index.html', 'admin.html'] } } }))

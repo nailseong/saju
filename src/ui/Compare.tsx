@@ -1,7 +1,9 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Reading } from '../birth'
 import { ANIMALS, STEM_TEXT } from '../content'
 import { binOf, lensesOf, rankBy, shareBy, type Lens, type Self } from '../engine/cohort'
+import type { Tab } from '../flavors'
+import { track } from '../log'
 import { BRANCHES, type Chart, type Traits } from '../engine/saju'
 
 const KINDS: Record<Lens, string> = { age: '같은 년생', animal: '같은 띠', hour: '같은 생시', nature: '같은 기운' }
@@ -17,7 +19,13 @@ export type Topic =
   | { type: 'rank'; mark: Mark; score: (c: Chart, t: Traits) => number; title: (name: string, rank: number) => string; axis: [string, string]; more?: (lens: Lens) => string }
 
 /** 모든 결과 화면에 들어가는 비교 카드. id가 같으면 계산을 다시 하지 않는다 */
-export function Compare({ self, topic, id }: { self: Self; topic: Topic; id: string }) {
+export function Compare({ tab, self, topic, id = tab }: { tab: Tab; self: Self; topic: Topic; id?: string }) {
+  const box = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); track('compare_view', { tab }) } }, { threshold: 0.5 })
+    io.observe(box.current!)
+    return () => io.disconnect()
+  }, [tab])
   const lenses = lensesOf(self)
   const [lens, setLens] = useState<Lens>(lenses[0])
   const names: Record<Lens, string> = {
@@ -42,10 +50,10 @@ export function Compare({ self, topic, id }: { self: Self; topic: Topic; id: str
   }, [lens, id, self.birthYear, self.dayS, self.yearB, self.hourB])
 
   return (
-    <section className="card peek">
+    <section ref={box} className="card peek">
       <p className="peek-title">남들은 어떨까?</p>
       <div className="lenses" role="group" aria-label="비교할 사람들">
-        {lenses.map((l) => <button key={l} aria-pressed={l === lens} onClick={() => setLens(l)}><span>{KINDS[l]}</span>{names[l]}</button>)}
+        {lenses.map((l) => <button key={l} aria-pressed={l === lens} onClick={() => { setLens(l); track('compare_lens', { tab, lens: l }) }}><span>{KINDS[l]}</span>{names[l]}</button>)}
       </div>
       <h2>{body.title}</h2>
       {body.view}

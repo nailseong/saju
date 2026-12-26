@@ -1,7 +1,7 @@
 import type { Balance, Place, Relation } from './engine/fortune'
 
 /** 받침에 맞춰 조사를 붙인다. josa('불', '이/가') → '불이' */
-export function josa(word: string, pair: '이/가' | '은/는' | '을/를' | '과/와' | '이에요/예요'): string {
+export function josa(word: string, pair: '이/가' | '은/는' | '을/를' | '과/와' | '이에요/예요' | '이랑/랑'): string {
   const [a, b] = pair.split('/')
   const code = word.charCodeAt(word.length - 1) - 0xac00
   return word + (code >= 0 && code % 28 > 0 ? a : b)

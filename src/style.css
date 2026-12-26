@@ -84,11 +84,15 @@ h1, h2, h3, .logo, .primary { font-family: var(--display); font-weight: 400; }
 .error { color: #b92a17; font-size: 14px; font-weight: 600; margin-top: 8px; }
 .home .fine { margin-top: 14px; }
 
-.gender { margin: 0; }
+.gender, .flat { margin: 0; }
+.flat + .ask { margin-top: 8px; }
 .gender > span { font-size: 14px; color: var(--soft); }
 .gender b { font-size: 16px; color: var(--ink); margin-right: 4px; }
 .ask { background: #fff3cf; border-radius: 16px; padding: 14px; font-size: 14px; font-weight: 600; line-height: 1.45; }
-.ask select { width: 100%; height: 48px; margin-top: 10px; padding: 0 12px; border: 2px solid var(--rim); border-radius: 12px; background: #fff; color: var(--ink); font: inherit; font-size: 16px; }
+.picks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.ask .picks select { flex: 1 1 0; }
+.picks small { flex: 0 0 100%; font-size: 13px; font-weight: 500; }
+.ask select { width: 100%; min-width: 0; height: 48px; padding: 0 12px; border: 2px solid var(--rim); border-radius: 12px; background: #fff; color: var(--ink); font: inherit; font-size: 16px; }
 .switch.wide { margin-top: 10px; }
 .switch.wide button { flex: 1; min-height: 44px; padding: 0 4px; }
 .hint { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 15px; }
@@ -190,6 +194,31 @@ h1, h2, h3, .logo, .primary { font-family: var(--display); font-weight: 400; }
 .hist .mine i { background: var(--red); }
 .hist em { font-family: var(--display); color: #b92a17; line-height: 22px; margin: 0 -8px; }
 .axis { display: flex; justify-content: space-between; font-size: 12px; color: var(--soft); border-top: 2px solid var(--ink); padding-top: 5px; }
+
+/* 결과 속 그래프 */
+.years { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; align-items: end; font-size: 14px; }
+.years span { display: grid; justify-items: center; }
+.years i { width: 100%; max-width: 44px; margin: 2px 0 5px; border-radius: 6px 6px 2px 2px; background: #e6d8bc; }
+.years b { font-family: var(--display); font-weight: 400; font-size: 17px; line-height: 1.3; }
+.years .mine { font-weight: 700; }
+.years .mine i { background: var(--red); }
+.years .mine b { color: #b92a17; font-size: 20px; }
+.power { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--rim); }
+.power figcaption { font-weight: 700; font-size: 15px; }
+.power > div { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; margin: 10px 0 6px; font-size: 13px; color: var(--soft); text-align: center; }
+.power i { display: block; height: 34px; border-radius: 6px; margin-bottom: 3px; background: #efe5cf; }
+.power .n1 { background: linear-gradient(to top, var(--red) 50%, #efe5cf 50%); }
+.power .n2 { background: var(--red); }
+.power .on { color: var(--ink); font-weight: 700; }
+.lines .power p { font-size: 13px; color: var(--soft); }
+.versus { margin-top: 14px; font-size: 14px; }
+.lines .versus p { display: flex; justify-content: space-between; font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+.versus div { display: grid; grid-template-columns: 14px 1fr 40px 1fr 14px; align-items: center; gap: 6px; text-align: center; min-height: 26px; }
+.versus b { font-family: var(--display); font-weight: 400; font-size: 16px; }
+.versus i { height: 12px; display: flex; }
+.versus i:first-of-type { justify-content: flex-end; }
+.versus u { border-radius: 2px 5px 5px 2px; background: var(--el); }
+.versus i:first-of-type u { border-radius: 5px 2px 2px 5px; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

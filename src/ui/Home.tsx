@@ -1,9 +1,10 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { EMPTY, parseBirth, type BirthInput } from '../birth'
 import { josa } from '../content'
-import { PLACES } from '../engine/calendar'
-import { ambiguityOf } from '../engine/saju'
+import { DEFAULT_PLACE, KOREA, WORLD } from '../engine/calendar'
+import { ambiguityOf, isKorea } from '../engine/saju'
 import { FLAVORS, type Tab } from '../flavors'
+import { track } from '../log'
 import { Cup } from './Cup'
 
 const digits = (s: string, n: number) => s.replace(/\D/g, '').slice(0, n)
@@ -16,7 +17,8 @@ export function BirthForm({ initial, submitLabel, withGender = true, quiet = fal
   onSubmit: (v: BirthInput) => void
 }) {
   const [v, setV] = useState<BirthInput>(initial ?? EMPTY)
-  const [error, setError] = useState<{ field: 'date' | 'time'; message: string } | null>(null)
+  const [error, setError] = useState<{ field: 'date' | 'time' | 'place'; message: string } | null>(null)
+  const [abroad, setAbroad] = useState(!isKorea(v.place))
   const dateRef = useRef<HTMLInputElement>(null)
   const timeRef = useRef<HTMLInputElement>(null)
   const set = (patch: Partial<BirthInput>) => { setV({ ...v, ...patch }); setError(null) }
@@ -24,13 +26,18 @@ export function BirthForm({ initial, submitLabel, withGender = true, quiet = fal
   const submit = (e: FormEvent) => {
     e.preventDefault()
     const p = parseBirth(v)
+    if (p.ok && abroad && isKorea(v.place)) {
+      track('form_error', { field: 'place' })
+      return setError({ field: 'place', message: '태어난 나라를 골라주세요.' })
+    }
     if (p.ok) return onSubmit(v)
     setError(p)
+    track('form_error', { field: p.field })
     ;(p.field === 'date' ? dateRef : timeRef).current?.focus()
   }
   const parsed = parseBirth(v)
   const ask = parsed.ok && parsed.time ? ambiguityOf(parsed.solar, parsed.time, v.place) : null
-  const errorOf = (field: 'date' | 'time') =>
+  const errorOf = (field: 'date' | 'time' | 'place') =>
     error?.field === field && <p className="error" id={`${field}-error`} role="alert">{error.message}</p>
 
   return (
@@ -70,14 +77,28 @@ export function BirthForm({ initial, submitLabel, withGender = true, quiet = fal
             />
             {errorOf('time')}
           </div>
-          {ask?.place && (
-            <div className="field ask">
-              <label htmlFor="place">시주가 갈리는 시간이에요. 어디서 태어났나요?</label>
-              <select id="place" value={v.place} onChange={(e) => set({ place: e.target.value })}>
-                {PLACES.map(([name]) => <option key={name}>{name}</option>)}
-              </select>
+          <div className="field">
+            <div className="label-row flat">
+              <span id="abroad-label"><b>태어난 곳</b></span>
+              <div className="switch" role="group" aria-labelledby="abroad-label">
+                <button type="button" aria-pressed={!abroad} onClick={() => { setAbroad(false); if (!isKorea(v.place)) set({ place: DEFAULT_PLACE }) }}>한국</button>
+                <button type="button" aria-pressed={abroad} onClick={() => setAbroad(true)}>외국</button>
+              </div>
             </div>
-          )}
+            {abroad && (
+              <div className="ask">
+                <p>시간은 태어난 곳의 현지 시간으로 넣어주세요.</p>
+                <WorldPicker place={isKorea(v.place) ? '' : v.place} onPick={(place) => set({ place })} />
+                {errorOf('place')}
+              </div>
+            )}
+            {!abroad && ask?.place && (
+              <div className="ask">
+                <p>지역에 따라 시주가 갈리는 시간이에요. 어디서 태어났나요?</p>
+                <KoreaPicker place={v.place} onPick={(place) => set({ place })} />
+              </div>
+            )}
+          </div>
           {ask?.midnight && (
             <div className="field ask">
               <p id="midnight-label">자정 무렵은 날짜를 보는 기준이 둘이에요. 모르면 그대로 두세요.</p>
@@ -111,6 +132,7 @@ export function Menu({ saved, year, onPick, onForget }: {
   onPick: (t: Tab) => void
   onForget: () => void
 }) {
+  useEffect(() => track('menu', {}), [])
   const birthday = saved && `${saved.date.slice(0, 4)}.${saved.date.slice(4, 6)}.${saved.date.slice(6)}`
   return (
     <div className="page home">
@@ -140,7 +162,7 @@ export function Menu({ saved, year, onPick, onForget }: {
           )
         })}
         <p className="fine">
-          생일은 이 기기에만 저장돼요.
+          생일은 이 기기에만 저장돼요. 더 맛있게 고치려고 익명 이용 기록을 남겨요.
           {saved && <button type="button" onClick={onForget}>저장된 생일 지우기</button>}
         </p>
       </main>
@@ -148,8 +170,56 @@ export function Menu({ saved, year, onPick, onForget }: {
   )
 }
 
+function KoreaPicker({ place, onPick }: { place: string; onPick: (id: string) => void }) {
+  const [, area, city = ''] = place.split('/')
+  const cities = KOREA[area]
+  const pick = (a: string, c: string) => onPick(['KR', a, c].filter(Boolean).join('/'))
+  return (
+    <div className="picks">
+      <select aria-label="시·도" value={area} onChange={(e) => pick(e.target.value, KOREA[e.target.value][0][0])}>
+        {Object.keys(KOREA).map((a) => <option key={a}>{a}</option>)}
+      </select>
+      {cities.length > 1 && (
+        <select aria-label="시·군" value={city} onChange={(e) => pick(area, e.target.value)}>
+          {cities.map(([c]) => <option key={c}>{c}</option>)}
+        </select>
+      )}
+    </div>
+  )
+}
+
+const COMMON = ['US', 'CN', 'JP', 'CA', 'AU', 'VN', 'DE', 'GB', 'PH', 'RU']
+const countryName = (() => {
+  const names = new Intl.DisplayNames('ko', { type: 'region' })
+  return (code: string) => names.of(code) ?? code
+})()
+const COUNTRIES = Object.keys(WORLD).sort((a, b) => countryName(a).localeCompare(countryName(b), 'ko'))
+
+function WorldPicker({ place, onPick }: { place: string; onPick: (id: string) => void }) {
+  const [country, city = ''] = place.split('/')
+  const cities = WORLD[country] ?? []
+  const pick = (c: string, t: string) => onPick([c, t].filter(Boolean).join('/'))
+  const option = (c: string) => <option key={c} value={c}>{countryName(c)}</option>
+  return (
+    <div className="picks">
+      <select aria-label="나라" value={country} onChange={(e) => pick(e.target.value, WORLD[e.target.value][0][0])}>
+        {!country && <option value="" disabled>나라 고르기</option>}
+        <optgroup label="많이 찾는 나라">{COMMON.map(option)}</optgroup>
+        <optgroup label="모든 나라">{COUNTRIES.filter((c) => !COMMON.includes(c)).map(option)}</optgroup>
+      </select>
+      {cities.length > 1 && (
+        <select aria-label="가장 가까운 도시" value={city} onChange={(e) => pick(country, e.target.value)}>
+          {cities.map(([c]) => <option key={c}>{c}</option>)}
+        </select>
+      )}
+      {cities.length > 1 && <small>없으면 가장 가까운 도시를 고르세요.</small>}
+    </div>
+  )
+}
+
 /** 생일 입력 화면 */
 export function BirthPage({ saved, flavor, invitedBy, onSubmit }: { saved: BirthInput | null; flavor: Tab; invitedBy?: string; onSubmit: (v: BirthInput) => void }) {
+  useEffect(() => track('form', { tab: flavor, invited: !!invitedBy }), [])
   return (
     <div className="page home">
       <header className="top"><a className="logo" href="#">한컵사주</a><a className="again" href="#">다른 맛 고르기</a></header>
@@ -160,7 +230,7 @@ export function BirthPage({ saved, flavor, invitedBy, onSubmit }: { saved: Birth
         </div>
         {invitedBy && <p className="lead">내 생일만 넣으면 바로 나와요.</p>}
         <BirthForm initial={saved} submitLabel={invitedBy ? '궁합 보기' : '물 붓기'} onSubmit={onSubmit} />
-        <p className="fine">생일은 이 기기에만 저장돼요.</p>
+        <p className="fine">생일은 이 기기에만 저장돼요. 더 맛있게 고치려고 익명 이용 기록을 남겨요.</p>
       </main>
     </div>
   )

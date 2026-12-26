@@ -1,5 +1,5 @@
 import { daeunOf, type Gender } from './engine/daeun'
-import { DEFAULT_PLACE, isValidYmd, lunarToSolar, seoulToUtc, todayInSeoul, type Hm, type Ymd } from './engine/calendar'
+import { DEFAULT_PLACE, isValidYmd, lunarToSolar, birthToUtc, placeOf, todayInSeoul, type Hm, type Ymd } from './engine/calendar'
 import { fortuneOf, fortuneYear } from './engine/fortune'
 import { chartFromBirth, traitsOf, type Rule } from './engine/saju'
 
@@ -15,7 +15,7 @@ const KEY = 'hancup.birth'
 export function loadBirth(): BirthInput | null {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? 'null')
-    return v && typeof v.date === 'string' && typeof v.time === 'string' ? { ...EMPTY, ...v } : null
+    return v && typeof v.date === 'string' && typeof v.time === 'string' ? { ...EMPTY, ...v, place: placeOf(String(v.place ?? '')).id } : null
   } catch {
     return null
   }
@@ -53,15 +53,16 @@ export function parseBirth(v: BirthInput, today = todayInSeoul()): Parsed {
 
 export type Options = Partial<Rule> & { gender?: Gender | '' }
 export function readSaju(solar: Ymd, time: Hm | null, today = todayInSeoul(), o: Options = {}) {
-  const chart = chartFromBirth(solar, time, { place: o.place ?? DEFAULT_PLACE, midnight: !!o.midnight })
+  const rule = { place: o.place ?? DEFAULT_PLACE, midnight: !!o.midnight }
+  const chart = chartFromBirth(solar, time, rule)
   const traits = traitsOf(chart)
   const year = fortuneYear(today)
   const fortune = fortuneOf(chart, traits, year)
-  const daeun = o.gender ? daeunOf(chart, seoulToUtc(solar, time ?? { h: 12, mi: 0 }), solar.y, o.gender) : null
+  const daeun = o.gender ? daeunOf(chart, birthToUtc(solar, time ?? { h: 12, mi: 0 }, rule.place), solar.y, o.gender) : null
   // 연말에는 다음 해를 보므로 "올해"라고 부르면 틀린다
   const say = (text: string) => (year > today.y ? text.replaceAll('올해', '새해') : text)
   // 시간을 모르는데 그날 절기가 바뀌면 연·월주가 확실하지 않다
-  const edge = [{ h: 0, mi: 0 }, { h: 23, mi: 59 }].map((t) => chartFromBirth(solar, t))
+  const edge = [{ h: 0, mi: 0 }, { h: 23, mi: 59 }].map((t) => chartFromBirth(solar, t, rule))
   const onBoundary = !time && edge[0].month.b !== edge[1].month.b
   return { chart, traits, onBoundary, daeun, gender: o.gender ?? '', fortune, year, birthYear: solar.y, say }
 }

@@ -1,20 +1,33 @@
 import KoreanLunarCalendar from 'korean-lunar-calendar'
+import places from '../data/places.json'
 import terms from '../data/terms.json'
 
 /**
  * 시간 기준
- * - 태어난 시각은 당시 한국의 법정 시각으로 받는다. 표준시 변경(1954~61년 UTC+8:30)과
- *   서머타임(1948~60년, 1987~88년)은 Asia/Seoul 시간대 이력으로 보정한다.
+ * - 태어난 시각은 태어난 곳의 당시 법정 시각으로 받는다. 표준시 변경(한국은 1954~61년 UTC+8:30)과
+ *   서머타임(한국은 1948~60년, 1987~88년)은 그곳의 시간대 이력으로 보정한다.
  * - 시주는 태어난 곳의 경도로 보정한 지방시로 정한다. 서울은 시계보다 32분 늦다(자시 23:32~01:32).
  * - 날은 기본으로 자시가 시작될 때 바뀐다. 자정 기준(야자시)도 고를 수 있다.
+ *
+ * 장소 id는 '나라/지역/도시'다. 예) KR/서울, KR/강원/춘천, US/뉴욕, SE
  */
-export const PLACES = [
-  ['서울·경기', 126.98], ['인천', 126.7], ['춘천', 127.73], ['강릉', 128.88], ['청주', 127.49], ['대전', 127.38], ['전주', 127.15],
-  ['광주', 126.85], ['대구', 128.6], ['포항', 129.36], ['울산', 129.31], ['부산', 129.08], ['창원', 128.68], ['제주', 126.53],
-] as const
-export const DEFAULT_PLACE: string = PLACES[0][0]
-/** 그 지역 지방시와 UTC의 차이(초). 경도 1도에 4분, 분 단위로 반올림 */
-export const localOffsetSec = (place: string) => Math.round((PLACES.find((p) => p[0] === place) ?? PLACES[0])[1] * 4) * 60
+export type Place = { id: string; lng: number; tz: string }
+export const KOREA = places.korea as unknown as Record<string, [string, number][]>
+export const WORLD = places.world as unknown as Record<string, [string, number, string][]>
+const idOf = (...parts: string[]) => parts.filter(Boolean).join('/')
+const KOREAN: Place[] = Object.entries(KOREA).flatMap(([area, list]) => list.map(([city, lng]) => ({ id: idOf('KR', area, city), lng, tz: 'Asia/Seoul' })))
+const ALL = new Map<string, Place>([
+  ...KOREAN, ...Object.entries(WORLD).flatMap(([c, list]) => list.map(([city, lng, tz]) => ({ id: idOf(c, city), lng, tz }))),
+].map((p) => [p.id, p]))
+export const DEFAULT_PLACE = 'KR/서울'
+/** 모르는 id면 서울. 예전에 저장된 '춘천', '부산' 같은 이름도 알아본다 */
+export function placeOf(id: string): Place {
+  return ALL.get(id) ?? (id && !id.includes('/') ? KOREAN.find((p) => `${p.id}/`.includes(`/${id}/`)) : undefined) ?? ALL.get(DEFAULT_PLACE)!
+}
+/** 한국 안에서 지방시가 다른 곳들. 시주가 갈리는지 볼 때 쓴다 */
+export const KOREAN_PLACES = KOREAN
+/** 그곳 지방시와 UTC의 차이(초). 경도 1도에 4분, 분 단위로 반올림 */
+export const localOffsetSec = (place: string) => Math.round(placeOf(place).lng * 4) * 60
 export const DAY = 86400
 
 export type Ymd = { y: number; m: number; d: number }
@@ -25,33 +38,34 @@ export function isValidYmd({ y, m, d }: Ymd): boolean {
   return t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === d
 }
 
-const seoulFormat = new Intl.DateTimeFormat('en-US', {
-  timeZone: 'Asia/Seoul',
-  hourCycle: 'h23',
-  year: 'numeric',
-  month: 'numeric',
-  day: 'numeric',
-  hour: 'numeric',
-  minute: 'numeric',
-})
+const formats = new Map<string, Intl.DateTimeFormat>()
+function formatOf(tz: string) {
+  let f = formats.get(tz)
+  if (!f) {
+    f = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' })
+    formats.set(tz, f)
+  }
+  return f
+}
 
-/** UTC 시각(초)을 서울 벽시계로 읽어 "UTC인 것처럼" 센 초로 돌려준다. */
-function seoulWall(utcSec: number): number {
+/** UTC 시각(초)을 그 시간대의 벽시계로 읽어 "UTC인 것처럼" 센 초로 돌려준다. */
+function wallOf(utcSec: number, tz: string): number {
   const p: Record<string, number> = {}
-  for (const part of seoulFormat.formatToParts(new Date(utcSec * 1000))) p[part.type] = Number(part.value)
+  for (const part of formatOf(tz).formatToParts(new Date(utcSec * 1000))) p[part.type] = Number(part.value)
   return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) / 1000
 }
 
-/** 서울 벽시계 시각 → UTC 초 */
-export function seoulToUtc(date: Ymd, time: Hm): number {
+/** 태어난 곳의 벽시계 시각 → UTC 초 */
+export function birthToUtc(date: Ymd, time: Hm, place = DEFAULT_PLACE): number {
+  const { tz, lng } = placeOf(place)
   const wall = Date.UTC(date.y, date.m - 1, date.d, time.h, time.mi) / 1000
-  let utc = wall - 9 * 3600
-  for (let i = 0; i < 2; i++) utc += wall - seoulWall(utc)
+  let utc = wall - Math.round(lng / 15) * 3600
+  for (let i = 0; i < 2; i++) utc += wall - wallOf(utc, tz)
   return utc
 }
 
 export function todayInSeoul(now = new Date()): Ymd {
-  const t = new Date(seoulWall(Math.floor(now.getTime() / 1000)) * 1000)
+  const t = new Date(wallOf(Math.floor(now.getTime() / 1000), 'Asia/Seoul') * 1000)
   return { y: t.getUTCFullYear(), m: t.getUTCMonth() + 1, d: t.getUTCDate() }
 }
 

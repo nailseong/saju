@@ -11,12 +11,13 @@ import { Cup } from './Cup'
 import type { Tab } from '../flavors'
 import { shareMe, shareYear, type ShareCard } from '../share'
 import { Compare, selfOf } from './Compare'
+import { YearScores } from './Graphs'
 import { Radar } from './Radar'
 
 /** 공유 버튼에 넘기는 것. hash는 궁합처럼 링크에 사주 기운을 실어 보낼 때만 쓴다 */
 export type Shared = { card: ShareCard; label: string; hash: string }
 export type Props = { r: Reading; tab: Tab; onShare: (s: Shared) => void }
-export const useShare = (onShare: Props['onShare'], card: ShareCard, label = '친구에게 공유하기', hash = '') =>
+export const useShare = (onShare: Props['onShare'], card: ShareCard, label = '결과 공유하기', hash = '') =>
   useEffect(() => onShare({ card, label, hash }), [onShare, card.id, label, hash])
 
 export const DoDont = ({ yes, no }: { yes: string; no: string }) => (
@@ -79,7 +80,7 @@ export function Me({ r, onShare }: Props) {
         </details>
         {!chart.hour && <p className="note">태어난 시간 없이 여섯 글자로 봤어요.{r.onBoundary && ' 절기가 바뀌는 날에 태어나서, 시간을 넣으면 연·월 기둥이 달라질 수 있어요.'}</p>}
       </section>
-      <Compare id="me" self={selfOf(r)} topic={{
+      <Compare tab="me" self={selfOf(r)} topic={{
         type: 'share', size: 5, mine: traits.dominant, key: (_, t) => t.dominant, what: `${josa(ELEMENTS[traits.dominant].name, '이/가')} 제일 많아요`, names: ELEMENTS.map((e) => e.name),
       }} />
     </>
@@ -138,8 +139,12 @@ export function Year({ r, onShare }: Props) {
         <h2>기운</h2><p>{balanceText(f.balance)}</p>
         <h2>변화</h2><p>{say(meetText(f.meet))}</p>
       </section>
+      <section className="card peek">
+        <p className="peek-title">해마다 이렇게 흘러요</p>
+        <YearScores now={r.year} data={[-1, 0, 1, 2, 3].map((k) => ({ year: r.year + k, score: fortuneOf(chart, traits, r.year + k).score }))} />
+      </section>
       <DoDont yes={text.do} no={text.dont} />
-      <Compare id="year" self={selfOf(r)} topic={{
+      <Compare tab="year" self={selfOf(r)} topic={{
         type: 'rank', mark: { name: '나', value: f.score }, score: (c, t) => fortuneOf(c, t, r.year).score,
         title: (name, rank) => `${name} 중 ${rank}번째로 잘 풀려요`, axis: ['쉬어가는 해', '잘 풀리는 해'], more: (lens) => say(common[lens]),
       }} />

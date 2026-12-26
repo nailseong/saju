@@ -5,7 +5,7 @@ import { allShareCards, shareAsk, shareMatch, shareMe, sharePage, shareWorry, sh
 import { Solar } from 'lunar-javascript'
 import { EMPTY, parseBirth, readSaju } from '../src/birth'
 import { josa } from '../src/content'
-import { isValidYmd, lunarToSolar, seoulToUtc } from '../src/engine/calendar'
+import { KOREA, WORLD, isValidYmd, lunarToSolar, birthToUtc, placeOf } from '../src/engine/calendar'
 import { lensesOf, rankBy, shareBy, type Lens, type Self } from '../src/engine/cohort'
 import { daeunOf } from '../src/engine/daeun'
 import { comboOf } from '../src/flavors'
@@ -80,21 +80,21 @@ describe('다른 만세력과 같은 기준', () => {
     const c = chartFromBirth(day, { h: 23, mi: 40 })
     expect(show(c)).toBe('을해 갑신 을유 병자')
     expect([c.year, c.month, c.day, c.hour!].map((p) => tenGodOfBranch(c.day.s, p.b))).toEqual([9, 7, 6, 8])
-    const d = daeunOf(c, seoulToUtc(day, { h: 23, mi: 40 }), 1995, 'f')
+    const d = daeunOf(c, birthToUtc(day, { h: 23, mi: 40 }), 1995, 'f')
     expect(d.startAge).toBe(6)
     expect(d.decades.map((x) => ko(x.pillar)).join(' ')).toBe('을유 병술 정해 무자 기축 경인 신묘 임진 계사 갑오')
   })
   it('남녀의 대운은 반대로 간다', () => {
     const c = chartFromBirth(day, { h: 23, mi: 40 })
-    expect(ko(daeunOf(c, seoulToUtc(day, { h: 23, mi: 40 }), 1995, 'm').decades[0].pillar)).toBe('계미')
+    expect(ko(daeunOf(c, birthToUtc(day, { h: 23, mi: 40 }), 1995, 'm').decades[0].pillar)).toBe('계미')
   })
   it('야자시를 고르면 일주는 그날, 시주는 그대로', () => {
-    expect(show(chartFromBirth(day, { h: 23, mi: 40 }, { place: '서울·경기', midnight: true }))).toBe('을해 갑신 갑신 병자')
+    expect(show(chartFromBirth(day, { h: 23, mi: 40 }, { place: 'KR/서울', midnight: true }))).toBe('을해 갑신 갑신 병자')
   })
   it('결과가 갈리는 시각에만 되묻는다', () => {
-    const t = (h: number, mi: number) => { const a = ambiguityOf(day, { h, mi }, '서울·경기'); return [a.place, a.midnight] }
+    const t = (h: number, mi: number) => { const a = ambiguityOf(day, { h, mi }, 'KR/서울'); return [a.place, a.midnight] }
     expect([t(15, 28), t(14, 30), t(23, 50), t(0, 45)]).toEqual([[true, false], [false, false], [false, true], [false, false]])
-    expect(chartFromBirth(day, { h: 15, mi: 28 }, { place: '부산', midnight: false }).hour!.b).toBe(8)
+    expect(chartFromBirth(day, { h: 15, mi: 28 }, { place: 'KR/부산', midnight: false }).hour!.b).toBe(8)
     expect(chartFromBirth(day, { h: 15, mi: 28 }).hour!.b).toBe(7)
   })
 })
@@ -210,6 +210,34 @@ describe('궁합', () => {
   it('천간합을 알아본다 (갑·기)', () => {
     let d = 1; while (at(1995, 8, d, 12).day.s !== 0) d++
     expect(matchOf(person(1995, 8, d), person(1995, 8, d + 5)).bond).toBe('union')
+  })
+})
+
+describe('태어난 곳', () => {
+  const at = (date: { y: number; m: number; d: number }, h: number, mi: number, place: string) => chartFromBirth(date, { h, mi }, { place, midnight: false })
+  it('외국은 현지 시간대, 서머타임, 경도로 계산한다', () => {
+    // 뉴욕 7월 13:30은 서머타임이라 지방시로 12:34, 오시다. 서머타임을 모르면 미시가 된다
+    expect(BRANCHES[at({ y: 1990, m: 7, d: 15 }, 13, 30, 'US/뉴욕').hour!.b]).toBe('오')
+    // 우루무치는 베이징 시간을 쓰지만 해는 두 시간쯤 늦다
+    expect(BRANCHES[at({ y: 1995, m: 7, d: 15 }, 12, 0, 'CN/베이징').hour!.b]).toBe('오')
+    expect(BRANCHES[at({ y: 1995, m: 7, d: 15 }, 12, 0, 'CN/우루무치').hour!.b]).toBe('사')
+  })
+  it('입춘은 전 세계가 같은 순간이다 (2000년 입춘은 UTC 12:40)', () => {
+    const year = (h: number) => STEMS[at({ y: 2000, m: 2, d: 4 }, h, 0, 'US/로스앤젤레스').year.s]
+    expect([year(4), year(5)]).toEqual(['기', '경'])
+  })
+  it('모든 곳의 시간대가 통하고 경도와 크게 어긋나지 않는다', () => {
+    for (const [c, list] of Object.entries(WORLD)) for (const [city, lng, tz] of list) {
+      const p = placeOf([c, city].filter(Boolean).join('/'))
+      expect(p.tz, c).toBe(tz)
+      const off = (Date.UTC(1990, 0, 15, 12) / 1000 - birthToUtc({ y: 1990, m: 1, d: 15 }, { h: 12, mi: 0 }, p.id)) / 3600
+      expect(Math.abs(((off - lng / 15 + 36) % 24) - 12), `${c} ${city}`).toBeLessThan(4)
+    }
+    for (const list of Object.values(KOREA)) for (const [, lng] of list) expect(lng > 124 && lng < 131.5).toBe(true)
+  })
+  it('예전에 저장된 지역 이름을 알아본다', () => {
+    expect(['서울·경기', '인천', '춘천', '광주', '대구', '창원', '제주', '없는곳', 'US/뉴욕', 'SE'].map((x) => placeOf(x).id))
+      .toEqual(['KR/서울', 'KR/인천/시내', 'KR/강원/춘천', 'KR/광주', 'KR/대구', 'KR/경남/창원', 'KR/제주/제주시', 'KR/서울', 'US/뉴욕', 'SE'])
   })
 })
 

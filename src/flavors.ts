@@ -144,6 +144,15 @@ export const BOND_TEXT: Record<Pairing, Record<Bond, Card>> = {
     follow: { title: '못 이기는 척 따라가는 사이', line: '애인 덕분에 새로운 걸 자꾸 해봐요. 싫은 건 웃으면서 싫다고 하면 돼요.' },
   },
 }
+/** 두 사람이 아닌 누가 봐도 맞는 말. {a}가 앞사람, {b}가 뒷사람 */
+export const BOND_NEUTRAL: Record<Bond, Card> = {
+  union: { title: '설명 없이 통하는 사이', line: '서로 다른데 이상하게 끌려요. 한쪽이 비면 다른 쪽이 딱 채워줘요.' },
+  twin: { title: '거울 보는 것 같은 사이', line: '생각하는 게 비슷해서 편해요. 고집 부리는 순간까지 똑같은 게 함정이에요.' },
+  give: { title: '{a} 쪽이 더 챙겨주는 사이', line: '{a} 덕분에 {b} 쪽이 힘을 얻어요. 고맙다는 말을 자주 할수록 오래가요.' },
+  take: { title: '{b} 쪽이 더 챙겨주는 사이', line: '{b} 덕분에 {a} 쪽이 힘을 얻어요. 고맙다는 말을 자주 할수록 오래가요.' },
+  lead: { title: '{a} 쪽이 이끄는 사이', line: '{a} 쪽이 정하면 일이 빨라져요. 가끔은 {b} 쪽이 고른 길로도 가보세요.' },
+  follow: { title: '{b} 쪽이 이끄는 사이', line: '{b} 쪽이 정하면 일이 빨라져요. 가끔은 {a} 쪽이 고른 길로도 가보세요.' },
+}
 export const MATCH_DAY: Record<Pairing, Record<Relation, string>> = {
   match: {
     pair: '생활 리듬이 잘 맞아요. 여행을 같이 가도 싸울 일이 적어요.', trio: '같은 목표가 생기면 최고의 팀이 돼요. 뭐든 같이 해보세요.', same: '습관이 닮아서 편해요. 대신 둘 다 귀찮아하는 일은 아무도 안 해요.',

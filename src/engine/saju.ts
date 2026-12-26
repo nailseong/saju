@@ -1,4 +1,4 @@
-import { DAY, DEFAULT_PLACE, PLACES, localOffsetSec, seoulToUtc, solarTermAt, type Hm, type Ymd } from './calendar'
+import { DAY, DEFAULT_PLACE, KOREAN_PLACES, birthToUtc, localOffsetSec, placeOf, solarTermAt, type Hm, type Ymd } from './calendar'
 
 export type Pillar = { s: number; b: number } // 천간 0~9, 지지 0~11
 export type Chart = { sajuYear: number; year: Pillar; month: Pillar; day: Pillar; hour: Pillar | null }
@@ -49,19 +49,22 @@ function sajuSlot(utc: number, place: string) {
 
 export function chartFromBirth(date: Ymd, time: Hm | null, rule: Rule = DEFAULT_RULE): Chart {
   if (!time) {
-    return chartFromSajuDay(Date.UTC(date.y, date.m - 1, date.d) / 1000 / DAY, null, seoulToUtc(date, { h: 12, mi: 0 }))
+    return chartFromSajuDay(Date.UTC(date.y, date.m - 1, date.d) / 1000 / DAY, null, birthToUtc(date, { h: 12, mi: 0 }, rule.place))
   }
-  const utc = seoulToUtc(date, time)
+  const utc = birthToUtc(date, time, rule.place)
   const { dayNo, branch, beforeMidnight } = sajuSlot(utc, rule.place)
   const chart = chartFromSajuDay(dayNo, branch, utc)
   // 야자시: 일주는 그날 것을 쓰고, 시주의 천간은 다음 날 자시를 따른다
   return rule.midnight && beforeMidnight ? { ...chart, day: chartFromSajuDay(dayNo - 1, null, utc).day } : chart
 }
 
+export const isKorea = (place: string) => placeOf(place).id.startsWith('KR/')
+
 /** 기준에 따라 결과가 갈리는 시각인지. 이때만 사용자에게 더 물어본다. */
 export function ambiguityOf(date: Ymd, time: Hm, place: string): { place: boolean; midnight: boolean } {
-  const utc = seoulToUtc(date, time)
-  const slots = new Set(PLACES.map(([name]) => sajuSlot(utc, name)).map((x) => x.dayNo * 12 + x.branch))
+  const utc = birthToUtc(date, time, place)
+  // 외국은 고른 도시를 그대로 쓰고, 한국은 지역에 따라 시주가 갈릴 때만 묻는다
+  const slots = new Set(isKorea(place) ? KOREAN_PLACES.map((p) => sajuSlot(utc, p.id)).map((x) => x.dayNo * 12 + x.branch) : [])
   return { place: slots.size > 1, midnight: sajuSlot(utc, place).beforeMidnight }
 }
 
