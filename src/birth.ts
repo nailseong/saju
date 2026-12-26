@@ -1,10 +1,15 @@
-import { isValidYmd, lunarToSolar, todayInSeoul, type Hm, type Ymd } from './engine/calendar'
+import { daeunOf, type Gender } from './engine/daeun'
+import { DEFAULT_PLACE, isValidYmd, lunarToSolar, seoulToUtc, todayInSeoul, type Hm, type Ymd } from './engine/calendar'
 import { fortuneOf, fortuneYear } from './engine/fortune'
-import { chartFromBirth, traitsOf } from './engine/saju'
+import { chartFromBirth, traitsOf, type Rule } from './engine/saju'
 
 /** 사용자가 입력한 그대로. 이 기기의 localStorage에만 둔다. */
-export type BirthInput = { date: string; time: string; unknownTime: boolean; lunar: boolean; leap: boolean }
-export const EMPTY: BirthInput = { date: '', time: '', unknownTime: false, lunar: false, leap: false }
+export type BirthInput = { date: string; time: string; unknownTime: boolean; lunar: boolean; leap: boolean
+  gender: Gender | ''
+  place: string
+  midnight: boolean
+}
+export const EMPTY: BirthInput = { date: '', time: '', unknownTime: false, lunar: false, leap: false, gender: '', place: DEFAULT_PLACE, midnight: false }
 
 const KEY = 'hancup.birth'
 export function loadBirth(): BirthInput | null {
@@ -46,16 +51,18 @@ export function parseBirth(v: BirthInput, today = todayInSeoul()): Parsed {
   return { ok: true, solar, time }
 }
 
-export function readSaju(solar: Ymd, time: Hm | null, today = todayInSeoul()) {
-  const chart = chartFromBirth(solar, time)
+export type Options = Partial<Rule> & { gender?: Gender | '' }
+export function readSaju(solar: Ymd, time: Hm | null, today = todayInSeoul(), o: Options = {}) {
+  const chart = chartFromBirth(solar, time, { place: o.place ?? DEFAULT_PLACE, midnight: !!o.midnight })
   const traits = traitsOf(chart)
   const year = fortuneYear(today)
   const fortune = fortuneOf(chart, traits, year)
+  const daeun = o.gender ? daeunOf(chart, seoulToUtc(solar, time ?? { h: 12, mi: 0 }), solar.y, o.gender) : null
   // 연말에는 다음 해를 보므로 "올해"라고 부르면 틀린다
   const say = (text: string) => (year > today.y ? text.replaceAll('올해', '새해') : text)
   // 시간을 모르는데 그날 절기가 바뀌면 연·월주가 확실하지 않다
   const edge = [{ h: 0, mi: 0 }, { h: 23, mi: 59 }].map((t) => chartFromBirth(solar, t))
   const onBoundary = !time && edge[0].month.b !== edge[1].month.b
-  return { chart, traits, onBoundary, fortune, year, birthYear: solar.y, say }
+  return { chart, traits, onBoundary, daeun, gender: o.gender ?? '', fortune, year, birthYear: solar.y, say }
 }
 export type Reading = ReturnType<typeof readSaju>

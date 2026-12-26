@@ -1,28 +1,32 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { Reading } from '../birth'
 import { binOf, buildCohort, type Cohort, type Group, type Lens } from '../engine/cohort'
 import { relationOf, samjaeOf } from '../engine/fortune'
-import { BRANCHES, BRANCHES_HANJA, STEMS, STEMS_HANJA, branchElement, stemElement, tenGodOfStem, yearPillar, type Pillar } from '../engine/saju'
+import { BRANCHES, BRANCHES_HANJA, STEMS, STEMS_HANJA, branchElement, stemElement, tenGodOfBranch, tenGodOfStem, yearPillar, type Pillar } from '../engine/saju'
 import {
-  ADVICE, AGE_TEXT, ANIMALS, ANIMAL_YEAR_TEXT, DOMINANT_TEXT, ELEMENTS, GOD_NAMES, HOUR_TEXT, LACKING_TEXT, NO_LACKING,
+  ADVICE, AGE_TEXT, DECADE_TEXT, ANIMALS, ANIMAL_YEAR_TEXT, DOMINANT_TEXT, ELEMENTS, GOD_NAMES, HOUR_TEXT, LACKING_TEXT, NO_LACKING,
   SAMJAE_TEXT, SEASONS, STEM_TEXT, YEAR_COLORS, YEAR_TEXT, balanceText, josa, meetText, scoreWord,
 } from '../content'
 import { Cup } from './Cup'
-import type { Tab } from './App'
+import { Radar } from './Radar'
+import type { Tab } from '../flavors'
 
-type Props = { r: Reading; go: (t: Tab) => void }
+export type Props = { r: Reading; go: (t: Tab) => void; onShare: (text: string) => void }
+/** 공유 문구를 화면 아래 공유 버튼에 알려준다 */
+export const useShare = (onShare: (text: string) => void, text: string) => useEffect(() => onShare(text), [onShare, text])
 
-const DoDont = ({ yes, no }: { yes: string; no: string }) => (
+export const DoDont = ({ yes, no }: { yes: string; no: string }) => (
   <dl className="dodont">
     <div><dt>해요</dt><dd>{yes}</dd></div>
     <div><dt>말아요</dt><dd>{no}</dd></div>
   </dl>
 )
 
-export function Me({ r, go }: Props) {
+export function Me({ r, go, onShare }: Props) {
   const { chart, traits } = r
   const text = STEM_TEXT[traits.me]
   const lack = traits.lacking[0]
+  useShare(onShare, `나는 "${text.title[+traits.strong]}"래. 너는 무슨 토핑이야?`)
   const advice = ADVICE[traits.me][+traits.strong]
   const pillars: [string, Pillar | null][] = [['시', chart.hour], ['일', chart.day], ['월', chart.month], ['연', chart.year]]
   return (
@@ -43,56 +47,71 @@ export function Me({ r, go }: Props) {
 
       <DoDont yes={advice.do} no={advice.dont} />
 
+      <DecadeCard r={r} />
+
       <section className="card label">
-        <h2>원재료 표시</h2>
+        <h2>내 컵에 든 재료</h2>
+        <Radar counts={traits.counts} />
+        <p className="radar-note">
+          {josa(ELEMENTS[traits.dominant].name, '이/가')} 제일 진하고, {traits.lacking.length ? `${josa(traits.lacking.map((e) => ELEMENTS[e].name).join('·'), '은/는')} 안 들었어요.` : '빠진 재료는 없어요.'}
+        </p>
+        <details>
+          <summary>사주 글자로 보기</summary>
         <div className="pillars">
           {pillars.map(([name, p]) => (
             <div key={name}>
               <span>{name}</span>
               {p ? (
                 <>
+                  <span>{name === '일' ? '나' : GOD_NAMES[tenGodOfStem(traits.me, p.s)]}</span>
                   <b className={`el-${ELEMENTS[stemElement(p.s)].key}`}>{STEMS_HANJA[p.s]}<i>{STEMS[p.s]}</i></b>
                   <b className={`el-${ELEMENTS[branchElement(p.b)].key}`}>{BRANCHES_HANJA[p.b]}<i>{BRANCHES[p.b]}</i></b>
+                  <span>{GOD_NAMES[tenGodOfBranch(traits.me, p.b)]}</span>
                 </>
-              ) : <><b className="blank">?</b><b className="blank">?</b></>}
+              ) : <><span>모름</span><b className="blank">?</b><b className="blank">?</b><span>모름</span></>}
             </div>
           ))}
         </div>
-        <ul className="ingredients">
-          {ELEMENTS.map((e, i) => (
-            <li key={e.key}>
-              <span>{e.name}</span>
-              <span className="dots" aria-hidden="true">{Array.from({ length: traits.counts[i] }, (_, k) => <i key={k} className={`el-${e.key}`} />)}</span>
-              <b>{traits.counts[i]}</b>
-            </li>
-          ))}
-        </ul>
+        </details>
         {!chart.hour && <p className="note">태어난 시간 없이 여섯 글자로 봤어요.{r.onBoundary && ' 절기가 바뀌는 날에 태어나서, 시간을 넣으면 연·월 기둥이 달라질 수 있어요.'}</p>}
       </section>
-      <button className="primary" onClick={() => go('year')}>{r.year} 운세 보기</button>
+      <button className="secondary" onClick={() => go('crowd')}>같은 띠, 같은 년생과 비교하기</button>
     </>
   )
 }
 
-export function Year({ r, go }: Props) {
+function DecadeCard({ r }: { r: Reading }) {
+  if (!r.daeun) {
+    return <a className="card hint" href="#input/me">성별을 넣으면 지금의 10년(대운)도 볼 수 있어요 <b>넣기</b></a>
+  }
+  const list = r.daeun.decades
+  const i = list.findIndex((d) => r.year >= d.from && r.year <= d.to)
+  const name = (p: Pillar) => STEMS[p.s] + BRANCHES[p.b]
+  if (i < 0) {
+    return (
+      <section className="card lines">
+        <h2>지금의 10년</h2>
+        <p>{r.year < list[0].from ? `첫 대운은 ${list[0].from}년 ${name(list[0].pillar)}부터예요. 그전까지는 타고난 사주대로 흘러가요.` : '열 번의 대운을 모두 지났어요.'}</p>
+      </section>
+    )
+  }
+  const now = list[i], next = list[i + 1]
+  const late = r.year - now.from >= 5 // 앞 5년은 천간, 뒤 5년은 지지를 본다
+  const god = late ? tenGodOfBranch(r.traits.me, now.pillar.b) : tenGodOfStem(r.traits.me, now.pillar.s)
+  return (
+    <section className="card lines">
+      <h2>지금의 10년 <b className="tag">{now.from}~{now.to}</b></h2>
+      <p>{DECADE_TEXT[god >> 1][+r.traits.strong]}</p>
+      <p className="note">{name(now.pillar)} 대운의 {late ? '뒤' : '앞'} 5년이에요.{next && ` ${next.from}년에 ${name(next.pillar)} 대운으로 바뀌어요.`}</p>
+    </section>
+  )
+}
+
+export function Year({ r, go, onShare }: Props) {
   const { fortune: f, traits, say } = r
   const yp = yearPillar(r.year)
   const text = YEAR_TEXT[f.god][+traits.strong]
-  const [copied, setCopied] = useState('')
-  const share = async () => {
-    const message = `내 ${r.year}년은 ${f.score}점, "${text.title}"래. 너는?`
-    const url = location.origin + location.pathname
-    if (navigator.share) {
-      try { await navigator.share({ text: message, url }) } catch { /* 공유 창을 닫은 경우 */ }
-      return
-    }
-    try {
-      await navigator.clipboard.writeText(`${message} ${url}`)
-      setCopied('복사했어요')
-    } catch {
-      setCopied('복사가 안 됐어요')
-    }
-  }
+  useShare(onShare, `내 ${r.year}년은 ${f.score}점, "${text.title}"래. 너는?`)
   return (
     <>
       <section className="intro">
@@ -102,20 +121,19 @@ export function Year({ r, go }: Props) {
         <h1>{text.title}</h1>
       </section>
       <section className="card lines">
-        <h2>큰 흐름 <b className="tag">{GOD_NAMES[f.god]}</b></h2><p>{say(text.line)}</p>
+        <h2>큰 흐름</h2><p>{say(text.line)}</p>
         <h2>기운</h2><p>{balanceText(f.balance)}</p>
         <h2>변화</h2><p>{say(meetText(f.meet))}</p>
       </section>
       <DoDont yes={text.do} no={text.dont} />
-      <button className="primary" onClick={() => go('crowd')}>남들은 어떤지 보기</button>
-      <button className="secondary" onClick={share}>{copied || '친구에게 보내기'}</button>
+      <button className="secondary" onClick={() => go('crowd')}>같은 띠, 같은 년생과 비교하기</button>
     </>
   )
 }
 
 const LENSES: Lens[] = ['age', 'animal', 'hour', 'nature']
 
-export function Crowd({ r }: { r: Reading }) {
+export function Crowd({ r, onShare }: Props) {
   const [lens, setLens] = useState<Lens>('age')
   const { chart, traits, fortune, birthYear, say } = r
   const topping = STEM_TEXT[traits.me].topping
@@ -130,6 +148,8 @@ export function Crowd({ r }: { r: Reading }) {
     () => (lens === 'hour' && !chart.hour ? null : buildCohort(lens, chart, birthYear, r.year)),
     [lens, chart, birthYear, r.year],
   )
+  const rank = cohort && rankOf(cohort)
+  useShare(onShare, rank ? `${kinds[lens]} 100명 중에 내 ${r.year}년 운세가 ${rank}번째래. 너는 몇 번째야?` : `내 ${r.year}년 운세는 ${fortune.score}점이래. 너는?`)
   const common: Record<Lens, string> = {
     age: AGE_TEXT[(((birthYear - 4) % 10) + 10) % 10 >> 1],
     animal: [ANIMAL_YEAR_TEXT[relationOf(chart.year.b, yearPillar(r.year).b)], SAMJAE_TEXT[samjaeOf(chart.year.b, r.year)]].join(' '),
@@ -147,7 +167,7 @@ export function Crowd({ r }: { r: Reading }) {
         <section className="card empty">
           <Cup stem={null} size={110} />
           <p>태어난 시간을 넣으면 같은 시간에 태어난 사람들과 비교할 수 있어요.</p>
-          <a className="primary" href="#">시간 넣으러 가기</a>
+          <a className="primary" href="#input/crowd">시간 넣으러 가기</a>
         </section>
       ) : (
         <CohortView key={lens} k={cohort} name={names[lens]} common={say(common[lens])} r={r} score={fortune.score} />
@@ -156,8 +176,10 @@ export function Crowd({ r }: { r: Reading }) {
   )
 }
 
+const rankOf = (k: Cohort) => Math.min(100, Math.max(1, Math.round(100 - k.higherThan)))
+
 function CohortView({ k, name, common, r, score }: { k: Cohort; name: string; common: string; r: Reading; score: number }) {
-  const rank = Math.min(100, Math.max(1, Math.round(100 - k.higherThan)))
+  const rank = rankOf(k)
   const diff = score - k.avg
   const top = Math.max(...k.histogram)
   const mine = r.traits.dominant

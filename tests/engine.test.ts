@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error 타입 선언이 없는 검증용 라이브러리
 import { Solar } from 'lunar-javascript'
-import { parseBirth, readSaju } from '../src/birth'
+import { EMPTY, parseBirth, readSaju } from '../src/birth'
 import { josa } from '../src/content'
-import { isValidYmd, lunarToSolar } from '../src/engine/calendar'
+import { isValidYmd, lunarToSolar, seoulToUtc } from '../src/engine/calendar'
 import { buildCohort, type Lens } from '../src/engine/cohort'
+import { daeunOf } from '../src/engine/daeun'
+import { matchOf } from '../src/engine/match'
 import { fortuneOf, fortuneYear, relationOf, samjaeOf } from '../src/engine/fortune'
-import { BRANCHES, BRANCHES_HANJA, STEMS, STEMS_HANJA, chartFromBirth, traitsOf, yearPillar, type Chart, type Pillar } from '../src/engine/saju'
+import { BRANCHES, BRANCHES_HANJA, STEMS, ambiguityOf, STEMS_HANJA, chartFromBirth, tenGodOfBranch, traitsOf, yearPillar, type Chart, type Pillar } from '../src/engine/saju'
 
 const ko = (p: Pillar | null) => (p ? STEMS[p.s] + BRANCHES[p.b] : '-')
 const show = (c: Chart) => [c.year, c.month, c.day, c.hour].map(ko).join(' ')
@@ -31,7 +33,7 @@ describe('네 기둥', () => {
       const c = at(y, m, d, h, mi)
       // 연·월주는 같은 순간의 베이징 시각으로, 일·시주는 우리 자오선 시각으로 대조한다
       const bj = new Date(Date.UTC(y, m - 1, d, h - 1, mi))
-      const lmt = new Date(Date.UTC(y, m - 1, d, h, mi - 30))
+      const lmt = new Date(Date.UTC(y, m - 1, d, h, mi - 32))
       const mk = (t: Date) => {
         const e = Solar.fromYmdHms(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate(), t.getUTCHours(), t.getUTCMinutes(), 0).getLunar().getEightChar()
         e.setSect(1) // 23시에 날이 바뀌는 방식
@@ -48,8 +50,8 @@ describe('네 기둥', () => {
     expect(show(at(2024, 2, 4, 17, 35)).slice(0, 5)).toBe('갑진 병인')
   })
 
-  it('23:30부터 다음 날 자시', () => {
-    const before = at(1995, 6, 10, 23, 29), after = at(1995, 6, 10, 23, 30)
+  it('서울은 23:32부터 다음 날 자시', () => {
+    const before = at(1995, 6, 10, 23, 31), after = at(1995, 6, 10, 23, 32)
     expect(before.hour!.b).toBe(11)
     expect(after.hour!.b).toBe(0)
     expect(after.day.b).toBe((before.day.b + 1) % 12)
@@ -59,13 +61,38 @@ describe('네 기둥', () => {
   it('서머타임과 옛 표준시를 보정한다', () => {
     expect(at(1988, 7, 1, 12, 20).hour!.b).toBe(5) // 실제 11:20 → 사시
     expect(at(1989, 7, 1, 12, 20).hour!.b).toBe(6)
-    expect(at(1958, 1, 10, 11, 10).hour!.b).toBe(6) // UTC+8:30 시기는 11시부터 오시
+    expect(at(1958, 1, 10, 11, 10).hour!.b).toBe(6) // UTC+8:30 시기는 11:02부터 오시
   })
 
   it('시간을 모르면 세 기둥만', () => {
     const c = at(1995, 6, 10)
     expect(c.hour).toBeNull()
     expect(traitsOf(c).counts.reduce((a, b) => a + b)).toBe(6)
+  })
+})
+
+describe('다른 만세력과 같은 기준', () => {
+  const day = { y: 1995, m: 8, d: 21 }
+  it('포스텔러 결과와 일치 (1995-08-21 23:40 서울 여자)', () => {
+    const c = chartFromBirth(day, { h: 23, mi: 40 })
+    expect(show(c)).toBe('을해 갑신 을유 병자')
+    expect([c.year, c.month, c.day, c.hour!].map((p) => tenGodOfBranch(c.day.s, p.b))).toEqual([9, 7, 6, 8])
+    const d = daeunOf(c, seoulToUtc(day, { h: 23, mi: 40 }), 1995, 'f')
+    expect(d.startAge).toBe(6)
+    expect(d.decades.map((x) => ko(x.pillar)).join(' ')).toBe('을유 병술 정해 무자 기축 경인 신묘 임진 계사 갑오')
+  })
+  it('남녀의 대운은 반대로 간다', () => {
+    const c = chartFromBirth(day, { h: 23, mi: 40 })
+    expect(ko(daeunOf(c, seoulToUtc(day, { h: 23, mi: 40 }), 1995, 'm').decades[0].pillar)).toBe('계미')
+  })
+  it('야자시를 고르면 일주는 그날, 시주는 그대로', () => {
+    expect(show(chartFromBirth(day, { h: 23, mi: 40 }, { place: '서울·경기', midnight: true }))).toBe('을해 갑신 갑신 병자')
+  })
+  it('결과가 갈리는 시각에만 되묻는다', () => {
+    const t = (h: number, mi: number) => { const a = ambiguityOf(day, { h, mi }, '서울·경기'); return [a.place, a.midnight] }
+    expect([t(15, 28), t(14, 30), t(23, 50), t(0, 45)]).toEqual([[true, false], [false, false], [false, true], [false, false]])
+    expect(chartFromBirth(day, { h: 15, mi: 28 }, { place: '부산', midnight: false }).hour!.b).toBe(8)
+    expect(chartFromBirth(day, { h: 15, mi: 28 }).hour!.b).toBe(7)
   })
 })
 
@@ -146,9 +173,32 @@ describe('비교 집단', () => {
   })
 })
 
+describe('궁합', () => {
+  const person = (y: number, m: number, d: number) => { const chart = at(y, m, d, 12); return { chart, traits: traitsOf(chart) } }
+  it('누가 먼저 봐도 점수가 같고 고르게 퍼진다', () => {
+    const scores: number[] = []
+    for (let i = 0; i < 1500; i++) {
+      const a = person(1985 + (i % 20), 1 + (i % 12), 1 + (i % 28)), b = person(1985 + ((i * 7) % 20), 1 + ((i * 5) % 12), 1 + ((i * 11) % 28))
+      const ab = matchOf(a, b), ba = matchOf(b, a)
+      expect(ab.score).toBe(ba.score)
+      expect(ab.iGet).toBe(ba.theyGet)
+      scores.push(ab.score)
+    }
+    const avg = scores.reduce((x, y) => x + y) / scores.length
+    expect(avg).toBeGreaterThan(62)
+    expect(avg).toBeLessThan(76)
+    expect(Math.min(...scores)).toBeLessThan(52)
+    expect(Math.max(...scores)).toBeGreaterThan(90)
+  })
+  it('천간합을 알아본다 (갑·기)', () => {
+    let d = 1; while (at(1995, 8, d, 12).day.s !== 0) d++
+    expect(matchOf(person(1995, 8, d), person(1995, 8, d + 5)).bond).toBe('union')
+  })
+})
+
 describe('입력 해석', () => {
   const today = { y: 2026, m: 12, d: 26 }
-  const base = { date: '19950821', time: '1530', unknownTime: false, lunar: false, leap: false }
+  const base = { ...EMPTY, date: '19950821', time: '1530' }
   const field = (v: object) => { const p = parseBirth({ ...base, ...v }, today); return p.ok ? 'ok' : p.field }
   it('잘못된 값을 어느 칸인지와 함께 알린다', () => {
     expect(field({})).toBe('ok')

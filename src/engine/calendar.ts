@@ -5,10 +5,16 @@ import terms from '../data/terms.json'
  * 시간 기준
  * - 태어난 시각은 당시 한국의 법정 시각으로 받는다. 표준시 변경(1954~61년 UTC+8:30)과
  *   서머타임(1948~60년, 1987~88년)은 Asia/Seoul 시간대 이력으로 보정한다.
- * - 시주는 한반도 자오선(동경 127.5도 = UTC+8:30)으로 정한다. 요즘 시계로 자시는 23:30~01:30이다.
- * - 날은 자시가 시작될 때(23:30) 바뀐다.
+ * - 시주는 태어난 곳의 경도로 보정한 지방시로 정한다. 서울은 시계보다 32분 늦다(자시 23:32~01:32).
+ * - 날은 기본으로 자시가 시작될 때 바뀐다. 자정 기준(야자시)도 고를 수 있다.
  */
-export const LMT_OFFSET_SEC = 8.5 * 3600
+export const PLACES = [
+  ['서울·경기', 126.98], ['인천', 126.7], ['춘천', 127.73], ['강릉', 128.88], ['청주', 127.49], ['대전', 127.38], ['전주', 127.15],
+  ['광주', 126.85], ['대구', 128.6], ['포항', 129.36], ['울산', 129.31], ['부산', 129.08], ['창원', 128.68], ['제주', 126.53],
+] as const
+export const DEFAULT_PLACE: string = PLACES[0][0]
+/** 그 지역 지방시와 UTC의 차이(초). 경도 1도에 4분, 분 단위로 반올림 */
+export const localOffsetSec = (place: string) => Math.round((PLACES.find((p) => p[0] === place) ?? PLACES[0])[1] * 4) * 60
 export const DAY = 86400
 
 export type Ymd = { y: number; m: number; d: number }
@@ -59,13 +65,25 @@ export function lunarToSolar(date: Ymd, leap: boolean): Ymd | null {
   return { y: s.year, m: s.month, d: s.day }
 }
 
-/** 해당 시각이 속한 사주 연도와 월지(0=자 … 11=해). 해는 입춘에, 달은 절기에 바뀐다. */
-export function solarTermAt(utcSec: number): { sajuYear: number; monthBranch: number } {
+/** 해당 시각이 속한 절기 구간의 위치 */
+function termIndex(utcSec: number): number {
   const t = new Date(utcSec * 1000)
   let i = (t.getUTCFullYear() - terms.start) * 12 + t.getUTCMonth()
   while (terms.at[i] > utcSec) i--
   while (terms.at[i + 1] <= utcSec) i++
-  const k = ((i % 12) + 12) % 12
+  return i
+}
+
+/** 해당 시각이 속한 사주 연도와 월지(0=자 … 11=해). 해는 입춘에, 달은 절기에 바뀐다. */
+export function solarTermAt(utcSec: number): { sajuYear: number; monthBranch: number } {
+  const i = termIndex(utcSec)
+  const k = i % 12
   const year = terms.start + Math.floor(i / 12)
   return { sajuYear: k >= 1 ? year : year - 1, monthBranch: (k + 1) % 12 }
+}
+
+/** 직전 절기와 다음 절기의 시각(UTC 초) */
+export function termsAround(utcSec: number): [number, number] {
+  const i = termIndex(utcSec)
+  return [terms.at[i], terms.at[i + 1]]
 }

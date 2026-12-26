@@ -1,68 +1,102 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { loadBirth, parseBirth, readSaju, saveBirth, type BirthInput } from '../birth'
-import { stemElement } from '../engine/saju'
 import { ELEMENTS } from '../content'
-import { Cup, Kettle } from './Cup'
-import { Home } from './Home'
+import { todayInSeoul } from '../engine/calendar'
+import { fortuneYear } from '../engine/fortune'
+import { stemElement } from '../engine/saju'
+import { FLAVORS, flavorOf, type Tab } from '../flavors'
+import { Cup, Kettle, ShareIcon } from './Cup'
+import { Love, MatchView, Work, Worry } from './Extra'
+import { BirthPage, Menu } from './Home'
 import { Crowd, Me, Year } from './Result'
 
-const TABS = ['me', 'year', 'crowd'] as const
-export type Tab = (typeof TABS)[number]
-const tabFromHash = (): Tab | null => TABS.find((t) => location.hash === `#${t}`) ?? null
+const VIEWS = { me: Me, year: Year, match: MatchView, love: Love, work: Work, worry: Worry, crowd: Crowd }
+
+/** #love 는 결과, #input/love 는 생일 고치고 #love 로, 그 밖에는 메뉴 */
+type Route = { tab: Tab | null; input: boolean }
+function readRoute(): Route {
+  const [head, back] = location.hash.slice(1).split('/')
+  const find = (id: string | undefined) => FLAVORS.find((f) => f.id === id)?.id ?? null
+  return head === 'input' ? { tab: find(back), input: true } : { tab: find(head), input: false }
+}
 
 export function App() {
   const [birth, setBirth] = useState<BirthInput | null>(loadBirth)
-  const [tab, setTab] = useState<Tab | null>(tabFromHash)
-  const [pouring, setPouring] = useState(false)
+  const [route, setRoute] = useState<Route>(readRoute)
+  const [pouring, setPouring] = useState<Tab | null>(null)
+  const [shareText, setShareText] = useState('')
 
   useEffect(() => {
-    const sync = () => setTab(tabFromHash())
+    const sync = () => setRoute(readRoute())
     addEventListener('hashchange', sync)
     return () => removeEventListener('hashchange', sync)
   }, [])
-  useEffect(() => { scrollTo(0, 0) }, [tab, pouring])
+  useEffect(() => { scrollTo(0, 0) }, [route, pouring])
 
   const reading = useMemo(() => {
     const p = birth && parseBirth(birth)
-    return p?.ok ? readSaju(p.solar, p.time) : null
+    return p?.ok ? readSaju(p.solar, p.time, undefined, birth!) : null
   }, [birth])
+  const go = useCallback((tab: Tab) => { setRoute({ tab, input: false }); location.hash = tab }, [])
 
-  if (pouring) {
-    return <Pour onDone={() => { setPouring(false); setTab('me'); location.hash = 'me' }} />
-  }
-  if (!tab || !reading) {
+  if (pouring) return <Pour flavor={pouring} onDone={() => { setPouring(null); go(pouring) }} />
+  if (!route.tab && !route.input) {
     return (
-      <Home
-        saved={birth}
-        onSubmit={(v) => { saveBirth(v); setBirth(v); setPouring(true) }}
+      <Menu
+        saved={reading && birth}
+        year={fortuneYear(todayInSeoul())}
+        onPick={(t) => (reading ? setPouring(t) : go(t))}
         onForget={() => { saveBirth(null); setBirth(null) }}
       />
     )
   }
+  const tab = route.tab ?? 'me'
+  if (!reading || route.input) {
+    return <BirthPage key={tab} saved={birth} flavor={tab} onSubmit={(v) => { saveBirth(v); setBirth(v); setPouring(tab) }} />
+  }
 
-  const go = (t: Tab) => { location.hash = t }
-  const names: Record<Tab, string> = { me: '나의 사주', year: `${reading.year} 운세`, crowd: '남들은?' }
+  const View = VIEWS[tab]
+  const { tint } = flavorOf(tab)
   return (
-    <div className={`page el-${ELEMENTS[stemElement(reading.traits.me)].key}`}>
+    <div className={`page el-${ELEMENTS[stemElement(reading.traits.me)].key}`} style={tint ? ({ '--tint': tint } as CSSProperties) : undefined}>
       <header className="top">
         <a className="logo" href="#">한컵사주</a>
-        <a className="again" href="#">다시 입력</a>
+        <a className="again" href="#">다른 맛 고르기</a>
       </header>
-      <main key={tab} className="result">
-        {tab === 'me' && <Me r={reading} go={go} />}
-        {tab === 'year' && <Year r={reading} go={go} />}
-        {tab === 'crowd' && <Crowd r={reading} />}
-      </main>
-      <nav className="tabs" aria-label="결과 메뉴">
-        {TABS.map((t) => (
-          <a key={t} href={`#${t}`} aria-current={t === tab ? 'page' : undefined}>{names[t]}</a>
-        ))}
-      </nav>
+      <main key={tab} className="result"><View r={reading} go={go} onShare={setShareText} /></main>
+      <ShareBar text={shareText} />
     </div>
   )
 }
 
-function Pour({ onDone }: { onDone: () => void }) {
+function ShareBar({ text }: { text: string }) {
+  const [state, setState] = useState('')
+  useEffect(() => {
+    if (!state) return
+    const id = setTimeout(() => setState(''), 2500)
+    return () => clearTimeout(id)
+  }, [state])
+  const share = async () => {
+    const url = location.origin + location.pathname
+    if (navigator.share) {
+      try { await navigator.share({ text, url }) } catch { /* 공유 창을 닫은 경우 */ }
+      return
+    }
+    try {
+      await navigator.clipboard.writeText(`${text} ${url}`)
+      setState('복사했어요. 친구에게 붙여넣으세요')
+    } catch {
+      setState('복사가 안 됐어요')
+    }
+  }
+  return (
+    <div className="sharebar">
+      <button className="primary" onClick={share}><ShareIcon /><span role="status">{state || '친구에게 공유하기'}</span></button>
+    </div>
+  )
+}
+
+function Pour({ flavor, onDone }: { flavor: Tab; onDone: () => void }) {
   const done = useRef(onDone)
   done.current = onDone
   useEffect(() => {
@@ -75,7 +109,7 @@ function Pour({ onDone }: { onDone: () => void }) {
       <span className="pour-scene">
         <span className="kettle"><Kettle /></span>
         <span className="stream" />
-        <Cup stem={null} open size={190} />
+        <Cup flavor={flavor} open size={190} />
       </span>
       <span className="pour-text" role="status">3분 말고 3초만요</span>
     </button>

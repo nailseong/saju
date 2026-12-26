@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { flavorOf, type Tab } from '../flavors'
 
 const INK = '#33201a'
 const line = { stroke: INK, strokeWidth: 4, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
@@ -52,9 +53,38 @@ const TOPPINGS: ReactNode[] = [
   </g>,
 ]
 
-/** 컵 캐릭터. stem이 null이면 뚜껑 덮인 새 컵 */
-export function Cup({ stem, size = 160, steam = false, open = false, label }: { stem: number | null; open?: boolean; size?: number; steam?: boolean; label?: string }) {
-  const band = stem === null ? '#d93722' : BAND[stem >> 1]
+/** 맛별 메뉴 컵의 토핑 */
+const FLAVOR_TOPPINGS: Record<Tab, ReactNode> = {
+  me: TOPPINGS[2],
+  year: TOPPINGS[4],
+  match: <g {...line}>{/* 대파와 홍고추 */}
+    <g transform="translate(-26 4) scale(.95)">{TOPPINGS[0]}</g>
+    <g transform="translate(36 8) scale(.9)">{TOPPINGS[3]}</g>
+  </g>,
+  love: <g {...line}>{/* 하트어묵 */}
+    <path d="M100 82C60 60 56 40 66 27c10-12 27-9 34 5 7-14 24-17 34-5 10 13 6 33-34 55z" fill="#ff9db0" />
+    <path d="M77 38q3-5 9-5" fill="none" stroke="#fffdf5" />
+  </g>,
+  work: <g {...line}>{/* 삼각김밥 */}
+    <path d="M100 14q8 0 13 8l28 46q6 14-8 14H67q-14 0-8-14l28-46q5-8 13-8z" fill="#fffdf5" />
+    <path d="M80 82V56h40v26z" fill="#2c3b35" />
+  </g>,
+  worry: <g {...line}>{/* 물음표 콩나물 */}
+    <path d="M100 82V64c0-14 22-14 22-31 0-13-10-20-22-20-11 0-19 6-21 15" fill="none" strokeWidth="15" />
+    <path d="M100 82V64c0-14 22-14 22-31 0-13-10-20-22-20-11 0-19 6-21 15" fill="none" stroke="#fff7dc" strokeWidth="7" />
+    <circle cx="78" cy="32" r="12" fill="#ffd95a" />
+  </g>,
+  crowd: <g {...line}>{/* 여러 토핑 */}
+    <g transform="translate(-36 8) scale(.9)">{TOPPINGS[1]}</g>
+    <g transform="translate(46 12) scale(.88)">{TOPPINGS[7]}</g>
+    <g transform="translate(12 14) scale(.86)">{TOPPINGS[2]}</g>
+  </g>,
+}
+
+/** 컵 캐릭터. stem이나 flavor가 있으면 토핑이 올라가고, 둘 다 없으면 뚜껑 덮인 새 컵 */
+export function Cup({ stem = null, flavor, size = 160, steam = false, open = false, label }: { stem?: number | null; flavor?: Tab; open?: boolean; size?: number; steam?: boolean; label?: string }) {
+  const band = flavor ? flavorOf(flavor).band : stem === null ? '#d93722' : BAND[stem >> 1]
+  const topping = flavor && !open ? FLAVOR_TOPPINGS[flavor] : stem !== null ? TOPPINGS[stem] : null
   const sleepy = stem !== null && stem % 2 === 1
   return (
     <svg className="cup" width={size} height={size * 1.1} viewBox="0 0 200 220" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
@@ -64,17 +94,18 @@ export function Cup({ stem, size = 160, steam = false, open = false, label }: { 
           <path d="M40 52q-10-12 0-24t0-22" /><path d="M162 54q10-12 0-24t0-20" />
         </g>
       )}
-      {(stem !== null || open) && (
+      {(topping || open) && (
         <>
           <ellipse cx="100" cy="80" rx="66" ry="16" fill="#f6b04a" {...line} />
           <path d="M42 80q8-14 18 0t18 0 18 0 18 0 18 0 24 0" fill="none" stroke="#ffe7a3" strokeWidth="7" strokeLinecap="round" />
-          {stem !== null && <g className="topping">{TOPPINGS[stem]}</g>}
+          {topping && <g className="topping">{topping}</g>}
         </>
       )}
       <path d="M34 80q66 22 132 0l-17 116q-1 9-10 10-39 5-78 0-9-1-10-10z" fill="#fffdf5" {...line} />
       <path d="M38.500 108q61.500 20 123 0l-9 62q-52 16-105 0z" fill={band} />
+      {flavor === 'match' && <path d="M100 118q31 0 61.500-10l-9 62q-26 8-52.500 8z" fill="#ee5a3d" />}
       <path d="M38.500 108q61.500 20 123 0M47.500 170q52 16 105 0" fill="none" {...line} strokeWidth="3" />
-      {stem === null && !open && (
+      {!topping && !open && (
         <>
           <path d="M28 76q0-12 72-12t72 12-72 14-72-14z" fill="#fffdf5" {...line} />
           <path d="M28 76q-1 12 8 13 64 12 128 0 9-1 8-13-20 14-72 14T28 76z" fill="#ffe7a3" {...line} />
@@ -90,6 +121,14 @@ export function Cup({ stem, size = 160, steam = false, open = false, label }: { 
         <path d="M92 146q8 9 16 0" fill="none" {...line} />
       </g>
       <ellipse cx="63" cy="151" rx="7" ry="4.500" fill="#fff" opacity=".45" /><ellipse cx="137" cy="151" rx="7" ry="4.500" fill="#fff" opacity=".45" />
+    </svg>
+  )
+}
+
+export function ShareIcon() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.400" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 15V3M7.500 7 12 2.800 16.500 7M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" />
     </svg>
   )
 }

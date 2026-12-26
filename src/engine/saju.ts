@@ -1,4 +1,4 @@
-import { DAY, LMT_OFFSET_SEC, seoulToUtc, solarTermAt, type Hm, type Ymd } from './calendar'
+import { DAY, DEFAULT_PLACE, PLACES, localOffsetSec, seoulToUtc, solarTermAt, type Hm, type Ymd } from './calendar'
 
 export type Pillar = { s: number; b: number } // 천간 0~9, 지지 0~11
 export type Chart = { sajuYear: number; year: Pillar; month: Pillar; day: Pillar; hour: Pillar | null }
@@ -36,14 +36,33 @@ export function chartFromSajuDay(dayNo: number, hourBranch: number | null, utcSe
   }
 }
 
-export function chartFromBirth(date: Ymd, time: Hm | null): Chart {
+/** midnight: 날이 자시 시작이 아니라 자정에 바뀐다고 본다(야자시) */
+export type Rule = { place: string; midnight: boolean }
+const DEFAULT_RULE: Rule = { place: DEFAULT_PLACE, midnight: false }
+
+function sajuSlot(utc: number, place: string) {
+  const shifted = utc + localOffsetSec(place) + 3600 // 자시 시작을 0시로 민다
+  const dayNo = Math.floor(shifted / DAY)
+  const sec = shifted - dayNo * DAY
+  return { dayNo, branch: Math.floor(sec / 7200), beforeMidnight: sec < 3600 }
+}
+
+export function chartFromBirth(date: Ymd, time: Hm | null, rule: Rule = DEFAULT_RULE): Chart {
   if (!time) {
     return chartFromSajuDay(Date.UTC(date.y, date.m - 1, date.d) / 1000 / DAY, null, seoulToUtc(date, { h: 12, mi: 0 }))
   }
   const utc = seoulToUtc(date, time)
-  const shifted = utc + LMT_OFFSET_SEC + 3600 // 자시 시작을 0시로 민다
-  const dayNo = Math.floor(shifted / DAY)
-  return chartFromSajuDay(dayNo, Math.floor((shifted - dayNo * DAY) / 7200), utc)
+  const { dayNo, branch, beforeMidnight } = sajuSlot(utc, rule.place)
+  const chart = chartFromSajuDay(dayNo, branch, utc)
+  // 야자시: 일주는 그날 것을 쓰고, 시주의 천간은 다음 날 자시를 따른다
+  return rule.midnight && beforeMidnight ? { ...chart, day: chartFromSajuDay(dayNo - 1, null, utc).day } : chart
+}
+
+/** 기준에 따라 결과가 갈리는 시각인지. 이때만 사용자에게 더 물어본다. */
+export function ambiguityOf(date: Ymd, time: Hm, place: string): { place: boolean; midnight: boolean } {
+  const utc = seoulToUtc(date, time)
+  const slots = new Set(PLACES.map(([name]) => sajuSlot(utc, name)).map((x) => x.dayNo * 12 + x.branch))
+  return { place: slots.size > 1, midnight: sajuSlot(utc, place).beforeMidnight }
 }
 
 /** 십성: 0 비견 1 겁재 2 식신 3 상관 4 편재 5 정재 6 편관 7 정관 8 편인 9 정인 */
@@ -67,6 +86,12 @@ export type Traits = {
   strong: boolean
 }
 
+/** 지장간 비율: 지지 속에 든 오행 [나무, 불, 흙, 쇠, 물]. 월률분야 30일 배분을 따른다. */
+const HIDDEN: number[][] = [
+  [0, 0, 0, 0, 1], [0, 0, 0.6, 0.1, 0.3], [0.53, 0.23, 0.24, 0, 0], [1, 0, 0, 0, 0], [0.3, 0, 0.6, 0, 0.1], [0, 0.53, 0.24, 0.23, 0],
+  [0, 0.7, 0.3, 0, 0], [0.1, 0.3, 0.6, 0, 0], [0, 0, 0.23, 0.54, 0.23], [0, 0, 0, 1, 0], [0, 0.1, 0.6, 0.3, 0], [0.23, 0, 0.23, 0, 0.54],
+]
+
 export const STRONG_LINE = 0.42
 
 export function traitsOf(c: Chart): Traits {
@@ -76,15 +101,19 @@ export function traitsOf(c: Chart): Traits {
     counts[el]++
     weight[el] += w
   }
+  const addBranch = (b: number, w: number) => {
+    counts[branchElement(b)]++
+    HIDDEN[b].forEach((part, el) => (weight[el] += part * w))
+  }
   const mine = stemElement(c.day.s)
   add(stemElement(c.year.s), 1)
-  add(branchElement(c.year.b), 1)
+  addBranch(c.year.b, 1)
   add(stemElement(c.month.s), 1)
-  add(branchElement(c.month.b), 3) // 태어난 계절이 가장 세다
-  add(branchElement(c.day.b), 1.5)
+  addBranch(c.month.b, 3) // 태어난 계절이 가장 세다
+  addBranch(c.day.b, 1.5)
   if (c.hour) {
     add(stemElement(c.hour.s), 1)
-    add(branchElement(c.hour.b), 1)
+    addBranch(c.hour.b, 1)
   }
   const total = weight.reduce((a, b) => a + b, 0)
   const support = (weight[mine] + weight[(mine + 4) % 5]) / total

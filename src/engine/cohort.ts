@@ -1,4 +1,4 @@
-import { DAY, LMT_OFFSET_SEC } from './calendar'
+import { DAY, DEFAULT_PLACE, localOffsetSec } from './calendar'
 import { fortuneOf } from './fortune'
 import { chartFromSajuDay, traitsOf, type Chart, type Traits } from './saju'
 
@@ -22,6 +22,7 @@ export type Cohort = {
 
 export const GOOD = 73 // '꽤 잘 풀려요' 이상
 export const binOf = (score: number) => Math.min(12, Math.floor((score - 35) / 5))
+const LOCAL = localOffsetSec(DEFAULT_PLACE)
 const SPAN: [number, number] = [1960, 2019] // 띠·생시·기운 비교에 쓰는 출생 연도
 
 /** 렌즈마다 다른 기준으로 이웃을 나눈다: 년생→일간×강약, 띠→계절, 생시→띠, 기운→가장 많은 오행 */
@@ -49,7 +50,7 @@ export function buildCohort(lens: Lens, me: Chart, birthYear: number, targetYear
   for (let day = first; day <= last; day++) {
     if (lens === 'nature' && (((day + 17) % 10) + 10) % 10 !== me.day.s) continue
     for (const h of hours) {
-      const utc = day * DAY + (h ?? 6) * 7200 - LMT_OFFSET_SEC
+      const utc = day * DAY + (h ?? 6) * 7200 - LOCAL
       const c = chartFromSajuDay(day, h, utc)
       if (lens === 'animal' && c.year.b !== me.year.b) continue
       const t = traitsOf(c)
