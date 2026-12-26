@@ -4,8 +4,8 @@ import { existsSync, mkdirSync, mkdtempSync, writeFileSync, rmSync, statSync } f
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { createServer } from 'vite'
-import { createElement as h } from 'react'
-import { renderToStaticMarkup } from 'react-dom/server'
+import { h } from 'preact'
+import { renderToStaticMarkup } from 'preact-render-to-string'
 
 const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' })
 const { Cup } = await vite.ssrLoadModule('/src/ui/Cup.tsx')

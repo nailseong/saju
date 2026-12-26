@@ -1,7 +1,6 @@
 import { StrictMode, useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
-import '@fontsource/jua/index.css'
-import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css'
+import '../fonts/fonts.css'
 import './admin.css'
 import { LOG_API, STAFF } from '../log'
 import { analyze, clean, dayOf, dayStart, type Rate, type Report, type Row, type Step } from './metrics'

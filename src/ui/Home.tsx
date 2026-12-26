@@ -21,7 +21,7 @@ export function BirthForm({ initial, submitLabel, withGender = true, quiet = fal
   const [abroad, setAbroad] = useState(!isKorea(v.place))
   const dateRef = useRef<HTMLInputElement>(null)
   const timeRef = useRef<HTMLInputElement>(null)
-  const set = (patch: Partial<BirthInput>) => { setV({ ...v, ...patch }); setError(null) }
+  const set = (patch: Partial<BirthInput>) => { setV((old) => ({ ...old, ...patch })); setError(null) }
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
