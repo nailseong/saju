@@ -72,7 +72,7 @@ export function Histogram({ bins, mark, axis, at = binOf(mark.value) }: { bins: 
   const top = Math.max(...bins)
   return (
     <div>
-      <div className="hist" role="img" aria-label={`점수 분포. ${mark.name} ${mark.value}점`}>
+      <div className="hist" role="img" aria-label={`점수 분포. ${mark.name} ${Math.round(mark.value)}점`}>
         {bins.map((n, i) => (
           <span key={i} className={i === at ? 'mine' : ''}>
             {i === at && <em>{mark.name}</em>}

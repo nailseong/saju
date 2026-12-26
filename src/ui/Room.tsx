@@ -9,6 +9,7 @@ import { NICK, ROOM_SIZE, RoomError, forget, joinRoom, leaveRoom, myNick, myRoom
 import { shareRoom } from '../share'
 import { Histogram, useSeen } from './Compare'
 import { Cup, Pot } from './Cup'
+import { Read } from './Read'
 import { useShare, type Props } from './Result'
 
 type Share = Props['onShare']
@@ -193,8 +194,8 @@ function Boiled({ id, people, me, onShare }: { id: string; people: In[]; me: num
       </section>
 
       <section className="card lines">
-        <h2>우리 방 분위기</h2><p>다 합치면 {josa(ELEMENTS[room.dominant].name, '이/가')} {top}개로 제일 많아요. {pot.line}</p>
-        {room.lacking.length > 0 && <><h2>빠진 재료 <b className={`tag el-${ELEMENTS[room.lacking[0]].key}`}>{ELEMENTS[room.lacking[0]].name} 0</b></h2><p>{POT_LACK[room.lacking[0]]}</p></>}
+        <h2>우리 방 분위기</h2><Read text={`다 합치면 ${josa(ELEMENTS[room.dominant].name, '이/가')} ${top}개로 제일 많아요. ${pot.line}`} />
+        {room.lacking.length > 0 && <><h2>빠진 재료 <b className={`tag el-${ELEMENTS[room.lacking[0]].key}`}>{ELEMENTS[room.lacking[0]].name} 0</b></h2><Read text={POT_LACK[room.lacking[0]]} /></>}
         <div className="broth" role="img" aria-label={ELEMENTS.map((e, i) => `${e.name} ${room.counts[i]}`).join(', ')}>
           {ELEMENTS.map((e, i) => <div key={e.key} className={`el-${e.key}`}><span>{e.name}</span><i><u style={{ width: `${(room.counts[i] / top) * 100}%` }} /></i><b>{room.counts[i]}</b></div>)}
         </div>
@@ -205,7 +206,8 @@ function Boiled({ id, people, me, onShare }: { id: string; people: In[]; me: num
           <h2>제일 잘 맞는 둘</h2>{two(room.best)}
           <h2>제일 안 맞는데 재밌는 둘</h2>{two(room.worst)}
           <h2>두루두루 잘 맞는 사람</h2>
-          <p><b className="nick">{people[room.center].name}</b> · {josa(STEM_TEXT[stem(room.center)].topping, '이/가')} 들어가면 국물이 부드러워져요. 모두와의 궁합 평균이 제일 높아요. 이 사람이 나가면 방이 조용해질 수 있으니 잘해주세요.</p>
+          <h3><span className="nick">{people[room.center].name}</span> · {STEM_TEXT[stem(room.center)].topping}</h3>
+          <Read text="*모두와의 궁합 평균이 제일 높아서* 이 사람이 있으면 국물이 부드러워져요. 나가면 방이 조용해질 수 있으니 잘해주세요." />
         </section>
       )}
 

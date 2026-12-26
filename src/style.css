@@ -222,8 +222,21 @@ h1, h2, h3, .logo, .primary { font-family: var(--display); font-weight: 400; }
 
 .guest { text-align: center; font-weight: 700; font-size: 14px; padding: 8px 14px; border-radius: 14px; background: color-mix(in srgb, var(--paper) 60%, transparent); justify-self: center; }
 
-/* 궁합 점수가 나온 까닭 */
-.lines .why { margin-bottom: 14px; font-weight: 600; }
+/* 궁합 점수를 올리고 깎은 것 */
+.why { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 10px; }
+.why li { padding: 3px 11px 3px 9px; border-radius: 14px; background: var(--paper); font-size: 14px; font-weight: 600; }
+.why b { margin-right: 5px; color: #2f7a35; }
+.why .down b { color: #b92a17; }
+
+/* 풀이 글. 양쪽 끝을 맞춘다. 단어째로 줄을 바꾸면 사이가 벌어지므로 책처럼 글자에서 바꾼다 */
+.lines .read { margin: 6px 0 0; line-height: 1.7; text-align: justify; word-break: normal; line-break: strict; text-wrap: pretty; }
+.lines .read b { font-weight: 700; }
+.lines .punch { margin-top: 8px; }
+.punch mark { padding: 1px 0; color: inherit; font-weight: 600; background: linear-gradient(transparent 52%, #ffe07a 52%, #ffe07a 94%, transparent 94%); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.lines .read + h2 { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--rim); }
+.lines .read + .note { margin-top: 10px; }
+.lines .read + div { margin-top: 20px; }
+.lines h3 { margin-top: 6px; font: 700 16px/1.5 'Pretendard Variable', sans-serif; }
 
 /* 단톡방 라면 */
 .pot { max-width: 100%; height: auto; }

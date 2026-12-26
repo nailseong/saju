@@ -9,12 +9,13 @@ import {
   type Pairing, type WorryId,
 } from '../flavors'
 import { track, useResultLog, type EventProps } from '../log'
-import { levelOf } from '../show'
+import { levelOf, powerOf } from '../show'
 import { shareAsk, shareLove, shareMatch, shareWorry } from '../share'
 import { Compare, selfOf } from './Compare'
 import { Cup } from './Cup'
 import { PairElements, PowerYears } from './Graphs'
 import { BirthForm } from './Home'
+import { Read } from './Read'
 import { DoDont, SHARE, useShare, type Props } from './Result'
 
 /** 올해 들어오는 기운 묶음: 0 비겁 1 식상 2 재성 3 관성 4 인성 */
@@ -43,9 +44,9 @@ export function Love({ r, onShare }: Props) {
         <h1>{style.title}</h1>
       </section>
       <section className="card lines">
-        <h2>{r.guest ? '연애할 때' : '연애할 때 나'}</h2><p>{style.line}</p>
+        <h2>{r.guest ? '연애할 때' : '연애할 때 나'}</h2><Read text={style.line} />
         <h2>{r.year}년에는</h2>
-        <p>{say(LOVE_YEAR[relationOf(chart.day.b, yearPillar(r.year).b)])}{star && ` ${LOVE_STAR}`}</p>
+        <Read text={say(LOVE_YEAR[relationOf(chart.day.b, yearPillar(r.year).b)]) + (star ? ` ${LOVE_STAR}` : '')} />
       </section>
       <DoDont yes={tip.do} no={tip.dont} />
       <Compare tab="love" guest={!!r.guest} self={selfOf(r)} topic={{
@@ -74,14 +75,19 @@ export function Worry({ r, tab, onShare }: Props) {
       </section>
       <section className="card lines">
         {job === null
-          ? <><h2>{r.guest ? '사주로 보면' : '내 사주로 보면'}</h2><p>{w.me[level]}</p></>
-          : <><h2>{r.guest ? '일할 때' : '일할 때 나'}</h2><p><b>{WORK_STYLE[job].title}</b><br />{WORK_STYLE[job].line} {w.me[level]}</p><h2>맞는 자리</h2><p>{WORK_PLACE[traits.dominant]}</p></>}
-        <h2>{r.year}년에는</h2><p>{r.say(answer.line)}</p>
+          ? <><h2>{r.guest ? '사주로 보면' : '내 사주로 보면'}</h2><Read text={w.me[level]} /></>
+          : <><h2>{r.guest ? '일할 때' : '일할 때 나'}</h2><h3>{WORK_STYLE[job].title}</h3><Read plain text={WORK_STYLE[job].line} /><Read text={w.me[level]} /><h2>맞는 자리</h2><Read text={WORK_PLACE[traits.dominant]} /></>}
+        <h2>{r.year}년에는</h2><Read text={r.say(answer.line)} />
         <PowerYears power={w.power} data={Array.from({ length: 10 }, (_, k) => ({ year: r.year + k, n: yearGroups(r, r.year + k).filter((g) => g === w.group).length }))} />
       </section>
       {job !== null && <DoDont yes={jobYear.do} no={jobYear.dont} />}
       <Compare tab={id} guest={!!r.guest} self={selfOf(r)} topic={job !== null
         ? { type: 'share', size: 10, mine: job, key: (c) => tenGodOfBranch(c.day.s, c.month.b), what: '이런 식으로 일해요', more: commonest(WORK_STYLE, job) }
+        : !r.guest ? {
+          type: 'rank', mark: { name: '나', value: powerOf(traits, w.group) }, score: (_, t) => powerOf(t, w.group), axis: ['약함', '강함'],
+          title: (who, rank) => `${who} 중\n${w.power} 기운이 ${rank}번째로 세요`, more: () => '글자 수에 태어난 계절까지 넣어서 따졌어요.',
+        }
+        // 공유 링크에는 생일이 드러나지 않게 세 단계만 담겨 있어 등수를 낼 수 없다
         : { type: 'share', size: 3, mine: level, key: (_, t) => levelOf(t, w.group), what: `${w.power} 기운이 ${LEVELS[level]}`, names: ['없음', '적당', '많음'] }} />
     </>
   )
@@ -161,7 +167,7 @@ function Pair({ name, outsider, by, kind, me, you, r, onShare, onAgain }: { name
   const who = name.trim() || WHO[kind], couple = kind === 'lover', idol = kind === 'idol'
   const m = matchOf(me, you, couple)
   useResultLog(kind, by)
-  const a = me.traits.me, b = you.traits.me
+  const a = me.traits.me, b = you.traits.me, why = scoreWhy(m)
   const [ta, tb] = [STEM_TEXT[a].topping, STEM_TEXT[b].topping]
   const [na, nb] = outsider && idol ? [ta, who] : outsider ? (a === b ? [`앞 ${ta}`, `뒤 ${tb}`] : [ta, tb]) : ['나', who]
   const fit = (t: string) => t.replaceAll('{a}', na).replaceAll('{b}', nb)
@@ -187,12 +193,12 @@ function Pair({ name, outsider, by, kind, me, you, r, onShare, onAgain }: { name
         <p>둘이 합치면</p>
         <h1>{comboOf(a, b)}</h1>
         <p className="combo-score"><strong>{m.score}점</strong> {matchWord(m.score)}</p>
+        {why.up.length + why.down.length > 0 && <ul className="why" aria-label="점수를 올리고 깎은 것">{why.up.map((t) => <li key={t}><b aria-label="올림">+</b>{t}</li>)}{why.down.map((t) => <li key={t} className="down"><b aria-label="깎음">−</b>{t}</li>)}</ul>}
       </section>
       <section className="card lines">
-        <p className="why">{scoreWhy(m)}</p>
-        <h2>{text.title}</h2><p>{text.line}</p>
-        <h2>{idol ? '덕질하면' : '같이 지내면'}</h2><p>{matchDay(kind, m.day)}</p>
-        <h2>채워주는 것</h2><p>{fill}</p>
+        <h2>{text.title}</h2><Read text={text.line} />
+        <h2>{idol ? '덕질하면' : '같이 지내면'}</h2><Read text={matchDay(kind, m.day)} />
+        <h2>채워주는 것</h2><Read text={fill} />
         <PairElements names={[na, nb]} counts={[me.traits.counts, you.traits.counts]} />
       </section>
       <Compare tab={kind} id={kind + link + who} self={self} topic={{

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import * as content from '../src/content'
 import * as flavors from '../src/flavors'
+import { sentences } from '../src/ui/Read'
 import { decodePerson, matchOf, type Bond } from '../src/engine/match'
 
 const walk = (v: unknown, out: string[] = []): string[] => { if (typeof v === 'string') out.push(v); else if (v && typeof v === 'object') Object.values(v).forEach((x) => walk(x, out)); return out }
@@ -24,11 +25,20 @@ describe('풀이 문구', () => {
     expect(why(4, 9, 'lead')).toContain('흙이 물길을')
     expect(why(3, 3, 'twin')).toBe('둘 다 타고난 기운이 불이에요.')
   })
-  it('점수 까닭이 어떤 조합이든 말이 된다', () => {
+  it('점수 까닭이 어떤 조합이든 빈 이름표가 없다', () => {
     const codes = Array.from({ length: 60 }, (_, i) => { const c = [1, 1, 1, 1, 1]; c[(i % 10) >> 1] += 3; return `${String(i).padStart(2, '0')}${((i * 5) % 12).toString(12)}${c.join('')}` })
     for (const a of codes) for (const b of codes) {
-      const t = flavors.scoreWhy(matchOf(decodePerson(a)!, decodePerson(b)!))
-      expect(t).toMatch(/\d+점.*요\.$/); expect(t).not.toMatch(/undefined|  |건 ,|건 때문/)
+      const { up, down } = flavors.scoreWhy(matchOf(decodePerson(a)!, decodePerson(b)!))
+      expect([...up, ...down].every(Boolean)).toBe(true)
     }
+  })
+  it('굵게 표시가 짝이 맞고 제목과 할 일에는 없다', () => {
+    const all = walk([content, flavors])
+    expect(all.filter((t) => t.split('*').length % 2 === 0)).toEqual([])
+    const titles = [content.STEM_TEXT.map((x) => [x.title, x.brief]), content.ADVICE, content.YEAR_TEXT.flat().map((x) => [x.title, x.do, x.dont]), flavors.LOVE_STYLE.map((x) => x.title), flavors.WORK_STYLE.map((x) => x.title), flavors.POT.map((x) => x.title), Object.values(flavors.WORRIES).map((w) => w.now.map((x) => x.title))]
+    expect(walk(titles).filter((t) => t.includes('*'))).toEqual([])
+  })
+  it('마지막 문장만 형광펜으로 떼어낸다', () => {
+    expect(sentences('첫째예요. "너도 좋지?"라고 묻지만 답은 있죠? "오, 좋은데?" 하고 있어요. 끝!')).toEqual(['첫째예요.', '"너도 좋지?"라고 묻지만 답은 있죠?', '"오, 좋은데?" 하고 있어요.', '끝!'])
   })
 })

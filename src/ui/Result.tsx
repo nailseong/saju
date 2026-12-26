@@ -14,6 +14,7 @@ import { shareMe, shareYear, type ShareCard } from '../share'
 import { Compare, selfOf } from './Compare'
 import { YearScores } from './Graphs'
 import { Radar } from './Radar'
+import { Read } from './Read'
 
 export const SHARE = '지금 본 결과 공유하기'
 /** 공유 버튼에 넘기는 것. hash는 링크에 실을 값인데, 혼자 보는 결과는 Page가 채운다. viewer면 남의 결과를 보는 중이라 공유 대신 '나도 먹어보기'가 나온다 */
@@ -47,11 +48,11 @@ export function Me({ r, onShare }: Props) {
       </section>
 
       <section className="card lines">
-        <h2>기본 맛</h2><p>{text.trait} {text.more[+traits.strong]}</p>
+        <h2>기본 맛</h2><Read text={`${text.trait} ${text.more[+traits.strong]}`} />
         <h2>진한 맛 <b className={`tag el-${ELEMENTS[traits.dominant].key}`}>{ELEMENTS[traits.dominant].name} {traits.counts[traits.dominant]}</b></h2>
-        <p>{letters} 글자 중에 {josa(ELEMENTS[traits.dominant].name, '이/가')} {traits.counts[traits.dominant]}개예요. {DOMINANT_TEXT[traits.dominant]}</p>
+        <Read text={`${letters} 글자 중에 ${josa(ELEMENTS[traits.dominant].name, '이/가')} ${traits.counts[traits.dominant]}개예요. ${DOMINANT_TEXT[traits.dominant]}`} />
         <h2>빠진 맛 {lack !== undefined && <b className={`tag el-${ELEMENTS[lack].key}`}>{ELEMENTS[lack].name} 0</b>}</h2>
-        <p>{lack === undefined ? NO_LACKING : `${letters} 글자 중에 ${josa(ELEMENTS[lack].name, '은/는')} 하나도 없어요. ${LACKING_TEXT[lack]}`}</p>
+        <Read text={lack === undefined ? NO_LACKING : `${letters} 글자 중에 ${josa(ELEMENTS[lack].name, '은/는')} 하나도 없어요. ${LACKING_TEXT[lack]}`} />
       </section>
 
       <DoDont yes={advice.do} no={advice.dont} />
@@ -112,7 +113,7 @@ function DecadeCard({ r }: { r: Reading }) {
   return (
     <section className="card lines">
       <h2>지금의 10년 <b className="tag">{now.from}~{now.to}</b></h2>
-      <p>{DECADE_TEXT[god >> 1][+r.traits.strong]}</p>
+      <Read text={DECADE_TEXT[god >> 1][+r.traits.strong]} />
       <p className="note">{name(now.pillar)} 대운의 {late ? '뒤' : '앞'} 5년이에요.{next && ` ${next.from}년에 ${name(next.pillar)} 대운으로 바뀌어요.`}</p>
     </section>
   )
@@ -139,9 +140,9 @@ export function Year({ r, onShare }: Props) {
         <h1>{text.title}</h1>
       </section>
       <section className="card lines">
-        <h2>큰 흐름</h2><p>{say(`${GOD_YEAR[f.god]} ${text.line}`)}</p>
-        <h2>기운</h2><p>{say(balanceText(f.balance))}</p>
-        <h2>변화</h2><p>{say(meetText(f.meet))}</p>
+        <h2>큰 흐름</h2><Read text={say(`${GOD_YEAR[f.god]} ${text.line}`)} />
+        <h2>기운</h2><Read text={say(balanceText(f.balance))} />
+        <h2>변화</h2><Read text={say(meetText(f.meet))} />
       </section>
       {!r.guest && <section className="card peek">
         <p className="peek-title">해마다 이렇게 흘러요</p>

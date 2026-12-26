@@ -83,6 +83,7 @@ function tenGod(dayStem: number, element: number, yin: number): number {
 export type Traits = {
   me: number // 일간
   counts: number[] // 오행별 글자 수
+  power: number[] // 나를 뺀 오행별 세기의 비중. 태어난 계절과 지지 속 기운까지 센다. 친구가 보여준 결과에는 없다
   dominant: number
   lacking: number[]
   support: number // 나를 돕는 기운의 비중 0~1
@@ -120,6 +121,7 @@ export function traitsOf(c: Chart): Traits {
   }
   const total = weight.reduce((a, b) => a + b, 0)
   const support = (weight[mine] + weight[(mine + 4) % 5]) / total
+  const power = weight.map((w) => w / total)
   add(mine, 1)
   let dominant = 0
   for (let e = 1; e < 5; e++) {
@@ -127,5 +129,5 @@ export function traitsOf(c: Chart): Traits {
   }
   // 모자란 기운은 일간을 낳아주는 순서부터 센다
   const lacking = [4, 0, 1, 2, 3].map((k) => (mine + k) % 5).filter((e) => counts[e] === 0)
-  return { me: c.day.s, counts, dominant, lacking, support, strong: support >= STRONG_LINE }
+  return { me: c.day.s, counts, power, dominant, lacking, support, strong: support >= STRONG_LINE }
 }

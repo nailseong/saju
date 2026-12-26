@@ -1,7 +1,7 @@
 import type { Reading } from './birth'
 import { todayInSeoul } from './engine/calendar'
 import type { Fortune, Place, Relation } from './engine/fortune'
-import { stemElement, tenGodOfBranch, tenGodOfStem, yearPillar } from './engine/saju'
+import { stemElement, tenGodOfBranch, tenGodOfStem, yearPillar, type Traits } from './engine/saju'
 import { GROUP, isPairing, type Tab, type WorryId } from './menu'
 
 /**
@@ -23,6 +23,12 @@ export const canShow = (tab: Tab) => !isPairing(tab) && tab !== 'room'
 export function levelOf(t: { me: number; counts: number[] }, group: number): number {
   const n = t.counts[(stemElement(t.me) + group) % 5] - (group === 0 ? 1 : 0)
   return n <= 0 ? 0 : n <= 2 ? 1 : 2
+}
+
+/** 그 기운이 얼마나 센지 35~99. 글자 수와 계절까지 넣은 세기를 반씩 본다. 비교 그래프에서 줄을 세울 때 쓴다 */
+export function powerOf(t: Pick<Traits, 'me' | 'counts' | 'power'>, group: number): number {
+  const e = (stemElement(t.me) + group) % 5, letters = t.counts.reduce((a, b) => a + b, 0) - 1
+  return 35 + Math.min(64, (((t.counts[e] - (group === 0 ? 1 : 0)) / letters + t.power[e]) / 2) * 105)
 }
 
 export function encodeShow(r: Reading, tab: Tab): string {
@@ -58,7 +64,7 @@ export function decodeShow(tab: Tab, code: string): Shown | null {
   const lacking = tab === 'me' ? [4, 0, 1, 2, 3].map((k) => (mine + k) % 5).filter((e) => !counts[e]) : []
   return {
     chart: { sajuYear: 0, day: { s: me, b: dayB }, year: { s: 0, b: 0 }, month: { s: 0, b: monthB }, hour: null },
-    traits: { me, counts, lacking, dominant, strong, support: strong ? 1 : 0 },
+    traits: { me, counts, power: [], lacking, dominant, strong, support: strong ? 1 : 0 },
     fortune: { year, score, god: tenGodOfStem(me, yearPillar(year).s), balance: { element, kind: KINDS[kind] }, meet: { relation: RELATIONS[relation], place: PLACES[place] } },
     scores: [], year, birthYear: null, gender: '', daeun: null, onBoundary: false,
     say: (text) => (year > today.y ? text.replaceAll('올해', '새해') : text), guest: { timed },
