@@ -90,10 +90,11 @@ const FLAVOR_TOPPINGS: Record<Tab, ReactNode> = {
   </g>,
 }
 
-/** 컵 캐릭터. stem이나 flavor가 있으면 토핑이 올라가고, 둘 다 없으면 뚜껑 덮인 새 컵 */
-export function Cup({ stem = null, flavor, size = 160, steam = false, open = false, label }: { stem?: number | null; flavor?: Tab; open?: boolean; size?: number; steam?: boolean; label?: string }) {
-  const band = flavor ? flavorOf(flavor).band : stem === null ? '#d93722' : BAND[stem >> 1]
-  const topping = flavor && !open ? FLAVOR_TOPPINGS[flavor] : stem !== null ? TOPPINGS[stem] : null
+/** 컵 캐릭터. stem, flavor, pair(토핑 둘) 중 하나가 있으면 토핑이 올라가고, 없으면 뚜껑 덮인 새 컵 */
+export function Cup({ stem = null, flavor, pair, size = 160, steam = false, open = false, label }: { stem?: number | null; flavor?: Tab; pair?: [number, number]; open?: boolean; size?: number; steam?: boolean; label?: string }) {
+  const band = pair ? BAND[pair[0] >> 1] : flavor ? flavorOf(flavor).band : stem === null ? '#d93722' : BAND[stem >> 1]
+  const band2 = pair ? BAND[pair[1] >> 1] : flavor && flavorOf(flavor).band2
+  const topping = pair ? <><g transform="translate(-10 15) scale(.82)">{TOPPINGS[pair[0]]}</g><g transform="translate(46 15) scale(.82)">{TOPPINGS[pair[1]]}</g></> : flavor && !open ? FLAVOR_TOPPINGS[flavor] : stem !== null ? TOPPINGS[stem] : null
   const sleepy = stem !== null && stem % 2 === 1
   return (
     <svg className="cup" width={size} height={size * 1.1} viewBox="0 0 200 220" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
@@ -112,7 +113,7 @@ export function Cup({ stem = null, flavor, size = 160, steam = false, open = fal
       )}
       <path d="M34 80q66 22 132 0l-17 116q-1 9-10 10-39 5-78 0-9-1-10-10z" fill="#fffdf5" {...line} />
       <path d="M38.500 108q61.500 20 123 0l-9 62q-52 16-105 0z" fill={band} />
-      {flavor && flavorOf(flavor).band2 && <path d="M100 118q31 0 61.500-10l-9 62q-26 8-52.500 8z" fill={flavorOf(flavor).band2} />}
+      {band2 && <path d="M100 118q31 0 61.500-10l-9 62q-26 8-52.500 8z" fill={band2} />}
       <path d="M38.500 108q61.500 20 123 0M47.500 170q52 16 105 0" fill="none" {...line} strokeWidth="3" />
       {!topping && !open && (
         <>

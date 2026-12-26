@@ -50,7 +50,6 @@ export function Compare({ self, topic, id }: { self: Self; topic: Topic; id: str
       <h2>{body.title}</h2>
       {body.view}
       {body.more && <p className="more">{body.more}</p>}
-      <p className="note">실제 이용자가 아니라 가능한 사주를 모두 계산한 결과예요.</p>
     </section>
   )
 }

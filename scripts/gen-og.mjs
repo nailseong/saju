@@ -9,31 +9,43 @@ import { renderToStaticMarkup } from 'react-dom/server'
 
 const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' })
 const { Cup } = await vite.ssrLoadModule('/src/ui/Cup.tsx')
-const { FLAVORS } = await vite.ssrLoadModule('/src/flavors.ts')
+const { FLAVORS, comboOf } = await vite.ssrLoadModule('/src/flavors.ts')
 const TINT = ['#cfe9b9', '#ffc9b3', '#ffe193', '#dbe1ea', '#bcdcf5']
 const cards = [
   ...Array.from({ length: 10 }, (_, s) => ({ id: `me-${s}`, bg: TINT[s >> 1], cups: [{ stem: s }] })),
   ...FLAVORS.filter((f) => f.id !== 'me').map((f) => ({ id: f.id, bg: f.tint || '#ffe193', cups: [{ flavor: f.id }] })),
+  ...Array.from({ length: 100 }, (_, i) => [Math.floor(i / 10), i % 10]).filter(([a, b]) => a <= b).map(([a, b]) => ({ id: `pair-${a}-${b}`, bg: '#ffd9b0', pair: [a, b] })),
 ]
-const cell = (c) => `<div class="c" style="background:${c.bg}">${c.cups.map((p) => renderToStaticMarkup(h(Cup, { ...p, size: 420, steam: true }))).join('')}<b>한컵사주</b></div>`
-const font = resolve('node_modules/@fontsource/jua/files/jua-korean-400-normal.woff2')
+const cup = (props) => renderToStaticMarkup(h(Cup, props))
+const cell = (c) => `<div class="c" style="background:${c.bg}">${c.pair
+  ? `<div class="sum">${cup({ stem: c.pair[0], size: 210 })}<i>+</i>${cup({ stem: c.pair[1], size: 210 })}<i>=</i>${cup({ pair: c.pair, size: 340, steam: true })}</div><h1>${comboOf(...c.pair)}</h1>`
+  : c.cups.map((p) => cup({ ...p, size: 420, steam: true })).join('')}<b>한컵사주</b></div>`
+const font = (set) => `url(file://${resolve(`node_modules/@fontsource/jua/files/jua-${set}-400-normal.woff2`)})`
+const css = `@font-face{font-family:J;src:${font('korean')}}@font-face{font-family:L;src:${font('latin')}}
+body{margin:0;width:1200px}.c{position:relative;width:1200px;height:600px;overflow:hidden;text-align:center;color:#33201a;font-family:L,J}.c>svg{margin-top:66px}
+.c b{position:absolute;left:44px;top:34px;font-size:44px;font-weight:400}.sum{display:flex;justify-content:center;align-items:flex-end;gap:14px;padding-top:62px}.sum i{font-style:normal;font-size:72px;margin-bottom:80px}
+h1{margin:14px 0 0;font-size:76px;line-height:1.2;font-weight:400}`
 const dir = mkdtempSync(join(tmpdir(), 'og-'))
-writeFileSync(join(dir, 'sheet.html'), `<!doctype html><meta charset="utf-8"><style>@font-face{font-family:J;src:url(file://${font})}
-body{margin:0;width:1200px}.c{position:relative;width:1200px;height:600px;overflow:hidden;text-align:center;color:#33201a}.c svg{margin-top:66px}.c b{position:absolute;left:44px;top:34px;font:400 44px J}</style><div class="c"></div>${cards.map(cell).join('')}<div class="c"></div>`)
 await vite.close()
 
-const sheet = join(dir, 'sheet.png')
-const chrome = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', [
-  '--headless=new', `--user-data-dir=${join(dir, 'chrome')}`, `--window-size=1200,${600 * (cards.length + 2)}`, '--hide-scrollbars',
-  '--allow-file-access-from-files', '--force-device-scale-factor=1', `--screenshot=${sheet}`, `file://${dir}/sheet.html`,
-], { stdio: 'ignore' })
-for (let i = 0; i < 60 && !(existsSync(sheet) && statSync(sheet).size > 0); i++) await new Promise((r) => setTimeout(r, 500))
-await new Promise((r) => setTimeout(r, 500))
-chrome.kill()
-
-mkdirSync('public/og', { recursive: true })
+// 크롬은 너무 긴 화면을 못 찍어서 20장씩 나눠 동시에 찍는다.
 // sips는 맨 위와 맨 끝 자르기를 가운데 자르기로 처리해서 앞뒤에 빈 칸을 하나씩 둔다
-cards.forEach((c, i) => execFileSync('sips', ['-c', '600', '1200', '--cropOffset', String((i + 1) * 600), '0', sheet, '--out', `public/og/${c.id}.png`], { stdio: 'ignore' }))
+async function shoot(list, n) {
+  const html = join(dir, `${n}.html`), png = join(dir, `${n}.png`)
+  writeFileSync(html, `<!doctype html><meta charset="utf-8"><style>${css}</style><div class="c"></div>${list.map(cell).join('')}<div class="c"></div>`)
+  const chrome = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', [
+    '--headless=new', `--user-data-dir=${join(dir, `chrome${n}`)}`, `--window-size=1200,${600 * (list.length + 2)}`, '--hide-scrollbars',
+    '--allow-file-access-from-files', '--force-device-scale-factor=1', `--screenshot=${png}`, `file://${html}`,
+  ], { stdio: 'ignore' })
+  for (let i = 0; i < 60 && !(existsSync(png) && statSync(png).size > 0); i++) await new Promise((r) => setTimeout(r, 500))
+  await new Promise((r) => setTimeout(r, 500))
+  chrome.kill()
+  list.forEach((c, i) => execFileSync('sips', ['-c', '600', '1200', '--cropOffset', String((i + 1) * 600), '0', png, '--out', `public/og/${c.id}.png`], { stdio: 'ignore' }))
+}
+mkdirSync('public/og', { recursive: true })
+const chunks = []
+for (let i = 0; i < cards.length; i += 20) chunks.push(cards.slice(i, i + 20))
+await Promise.all(chunks.map(shoot))
 await new Promise((r) => setTimeout(r, 500))
 rmSync(dir, { recursive: true, force: true })
 console.log(cards.length, 'images')

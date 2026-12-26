@@ -39,7 +39,7 @@ h1, h2, h3, .logo, .primary { font-family: var(--display); font-weight: 400; }
 .primary { display: block; width: 100%; min-height: 58px; padding: 15px 20px; border-radius: 20px; background: var(--red); color: #fff; font-size: 20px; line-height: 28px; text-align: center; transition: transform .12s; }
 .primary:active, .secondary:active { transform: scale(.98); }
 .primary.quiet { background: var(--ink); }
-.secondary { width: 100%; min-height: 50px; border-radius: 20px; font-weight: 700; background: color-mix(in srgb, var(--paper) 55%, transparent); }
+.secondary { display: grid; place-items: center; width: 100%; min-height: 50px; border-radius: 20px; font-weight: 700; background: color-mix(in srgb, var(--paper) 55%, transparent); }
 .fine { font-size: 13px; line-height: 1.5; color: var(--soft); text-align: center; }
 .fine button { text-decoration: underline; padding: 8px; }
 .home .fine, .page .fine { color: color-mix(in srgb, var(--ink) 82%, transparent); }
@@ -156,12 +156,14 @@ h1, h2, h3, .logo, .primary { font-family: var(--display); font-weight: 400; }
 .sharebar svg { flex: none; }
 
 /* 궁합 */
-.pair { display: flex; justify-content: center; gap: 12px; }
-.pair figure { margin: 0; }
+.pair { display: flex; justify-content: center; gap: 24px; }
+.pair figure { margin: 0; position: relative; }
+.pair + .cup { margin-top: 6px; }
+.intro .combo-score { font-size: 17px; }
+.combo-score strong { font-family: var(--display); font-weight: 400; font-size: 30px; margin-right: 4px; vertical-align: -2px; }
+.pair figure + figure::before { content: '+'; position: absolute; left: -16px; top: 26px; font: 400 26px/1 var(--display); }
 .pair figcaption { font-weight: 600; font-size: 14px; }
 .or { font-size: 17px; margin: 4px 4px -4px; }
-.lines p.note.solo { margin-top: 0; font-size: 14px; }
-.note a { text-decoration: underline; font-weight: 700; }
 
 /* 비교 */
 .peek { text-align: center; padding: 16px 16px 18px; }
@@ -170,9 +172,8 @@ h1, h2, h3, .logo, .primary { font-family: var(--display); font-weight: 400; }
 .lenses button { min-height: 56px; border-radius: 18px; background: var(--rim); font-weight: 700; font-size: 15px; line-height: 1.35; padding: 6px 2px; }
 .lenses span { display: block; font-size: 12px; font-weight: 500; }
 .lenses [aria-pressed='true'] { background: var(--ink); color: var(--paper); }
-.peek h2 { font-size: 20px; line-height: 1.35; margin-top: 16px; text-wrap: balance; }
+.peek h2 { white-space: pre-line; font-size: 20px; line-height: 1.35; margin-top: 16px; text-wrap: balance; }
 .peek .more { margin-top: 12px; font-size: 15px; font-weight: 500; text-wrap: balance; }
-.peek .note { font-size: 12px; margin-top: 12px; }
 .shares { display: grid; gap: 8px; align-items: end; margin-top: 14px; font-size: 14px; }
 .shares span { display: grid; justify-items: center; }
 .shares i { width: 100%; max-width: 44px; margin: 2px 0 5px; border-radius: 6px 6px 2px 2px; background: #e6d8bc; }

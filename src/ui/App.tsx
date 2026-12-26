@@ -73,6 +73,7 @@ export function App() {
       </header>
       <main key={`${tab}/${route.arg}`} className="result">
         {pairing ? <MatchView kind={pairing} r={reading} arg={route.arg} onShare={setShared} /> : reading && <Result tab={tab} r={reading} onShare={setShared} />}
+        <a className="secondary" href="#">다른 맛 먹기</a>
       </main>
       {shared && <ShareBar {...shared} />}
     </div>

@@ -10,7 +10,7 @@ export type Person = { chart: { day: Pillar; year: { b: number } }; traits: Pick
 const BOND_SCORE: Record<Bond, number> = { union: 18, twin: 3, give: 9, take: 9, lead: -3, follow: -3 }
 const RELATION_SCORE: Record<Relation, number> = { pair: 13, trio: 10, same: 3, none: 0, friction: -6, awkward: -7, clash: -10 }
 
-function bondOf(a: number, b: number): Bond {
+export function bondOf(a: number, b: number): Bond {
   if (Math.abs(a - b) === 5) return 'union' // 천간합
   return (['twin', 'give', 'lead', 'follow', 'take'] as const)[(stemElement(b) - stemElement(a) + 5) % 5]
 }

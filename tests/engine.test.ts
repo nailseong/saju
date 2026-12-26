@@ -8,6 +8,7 @@ import { josa } from '../src/content'
 import { isValidYmd, lunarToSolar, seoulToUtc } from '../src/engine/calendar'
 import { lensesOf, rankBy, shareBy, type Lens, type Self } from '../src/engine/cohort'
 import { daeunOf } from '../src/engine/daeun'
+import { comboOf } from '../src/flavors'
 import { decodePerson, encodePerson, matchOf } from '../src/engine/match'
 import { fortuneOf, fortuneYear, relationOf, samjaeOf } from '../src/engine/fortune'
 import { BRANCHES, BRANCHES_HANJA, STEMS, ambiguityOf, STEMS_HANJA, chartFromBirth, tenGodOfBranch, traitsOf, yearPillar, type Chart, type Pillar } from '../src/engine/saju'
@@ -264,7 +265,12 @@ describe('공유 페이지', () => {
   })
   it('화면에서 만드는 카드는 모두 페이지가 있다', () => {
     const ids = new Set(cards.map((c) => c.id))
-    for (const c of [shareMe(9, true), shareYear(2027, 9, true), shareWorry('gloom', 1), shareWorry('work', 0), shareAsk('match'), shareAsk('lover'), shareMatch('match', 'union'), shareMatch('lover', 'twin')]) expect(ids.has(c.id), c.id).toBe(true)
+    for (const c of [shareMe(9, true), shareYear(2027, 9, true), shareWorry('gloom', 1), shareWorry('work', 0), shareAsk('match'), shareAsk('lover'), shareMatch('match', 9, 0), shareMatch('lover', 3, 3)]) expect(ids.has(c.id), c.id).toBe(true)
+  })
+  it('토핑 조합 55가지 이름이 모두 다르고 순서를 바꿔도 같다', () => {
+    const names = new Set<string>()
+    for (let a = 0; a < 10; a++) for (let b = 0; b < 10; b++) { expect(comboOf(a, b)).toBe(comboOf(b, a)); names.add(comboOf(a, b)) }
+    expect(names.size).toBe(55)
   })
   it('따옴표가 든 제목도 안전하게 들어간다', () => {
     const html = sharePage(shareMe(0, false), 'https://x.test/')

@@ -5,7 +5,7 @@ import { relationOf } from '../engine/fortune'
 import { decodePerson, encodePerson, matchOf, type Person } from '../engine/match'
 import { branchElement, stemElement, tenGodOfBranch, yearPillar, type Traits } from '../engine/saju'
 import {
-  BOND_TEXT, LEVELS, LOVE_ME, LOVE_STAR, LOVE_STYLE, LOVE_TIP, LOVE_YEAR, MATCH_DAY, WORK_PLACE, WORK_STYLE, WORK_YEAR, WORRIES, flavorOf, matchWord,
+  BOND_TEXT, LEVELS, LOVE_ME, LOVE_STAR, LOVE_STYLE, LOVE_TIP, LOVE_YEAR, MATCH_DAY, WORK_PLACE, WORK_STYLE, WORK_YEAR, WORRIES, comboOf, flavorOf, matchWord,
   type Pairing, type WorryId,
 } from '../flavors'
 import { shareAsk, shareLove, shareMatch, shareWorry } from '../share'
@@ -80,7 +80,6 @@ export function Worry({ r, tab, onShare }: Props) {
           ? <><h2>내 사주로 보면</h2><p>{w.me[level]}</p></>
           : <><h2>일할 때 나</h2><p><b>{WORK_STYLE[job].title}</b><br />{WORK_STYLE[job].line}</p><h2>맞는 자리</h2><p>{WORK_PLACE[traits.dominant]}</p></>}
         <h2>{r.year}년에는</h2><p>{r.say(answer.line)}</p>
-        {id === 'gloom' && <p className="note solo">많이 힘든 날은 혼자 견디지 말고 <a href="tel:109">109</a>에 전화하세요. 24시간 들어줘요.</p>}
       </section>
       {job !== null && <DoDont yes={jobYear.do} no={jobYear.dont} />}
       <Compare id={id} self={selfOf(r)} topic={job !== null
@@ -133,8 +132,9 @@ function Pair({ kind, me, you, r, onShare, onAgain }: { kind: Pairing; me: Perso
   const who = WHO[kind], couple = kind === 'lover'
   const m = matchOf(me, you, couple)
   const text = BOND_TEXT[kind][m.bond]
+  const a = me.traits.me, b = you.traits.me
   const link = `${encodePerson(me)}.${encodePerson(you)}`
-  useShare(onShare, shareMatch(kind, m.bond), `${who}에게 결과 보내기`, link)
+  useShare(onShare, shareMatch(kind, a, b), `${who}에게 결과 보내기`, link)
   const el = (e: number) => josa(ELEMENTS[e].name, '이/가')
   const fill =
     m.iGet !== null && m.theyGet !== null ? `나에게 없는 ${el(m.iGet)} ${who}에게 있고, ${who}에게 없는 ${el(m.theyGet)} 나에게 있어요. 서로 빈 데를 채워줘요.`
@@ -147,22 +147,23 @@ function Pair({ kind, me, you, r, onShare, onAgain }: { kind: Pairing; me: Perso
     <>
       <section className="intro">
         <div className="pair">
-          {([['나', me], [who, you]] as const).map(([name, p]) => (
-            <figure key={name}><Cup stem={p.traits.me} size={124} /><figcaption>{name} · {STEM_TEXT[p.traits.me].topping}</figcaption></figure>
+          {([['나', a], [who, b]] as const).map(([name, stem]) => (
+            <figure key={name}><Cup stem={stem} size={78} /><figcaption>{name} · {STEM_TEXT[stem].topping}</figcaption></figure>
           ))}
         </div>
-        <div className="score"><strong>{m.score}</strong><span>점</span></div>
-        <p className="word">{matchWord(m.score)}</p>
-        <h1>{text.title}</h1>
+        <Cup pair={[a, b]} size={160} steam />
+        <p>둘이 합치면</p>
+        <h1>{comboOf(a, b)}</h1>
+        <p className="combo-score"><strong>{m.score}점</strong> {matchWord(m.score)}</p>
       </section>
       <section className="card lines">
-        <h2>둘 사이</h2><p>{text.line}</p>
+        <h2>{text.title}</h2><p>{text.line}</p>
         <h2>같이 지내면</h2><p>{MATCH_DAY[kind][m.day]}</p>
         <h2>채워주는 것</h2><p>{fill}</p>
       </section>
       <Compare id={kind + link} self={self} topic={{
         type: 'rank', mark: { name: who, value: m.score }, score: (chart, traits) => matchOf(me, { chart, traits }, couple).score,
-        title: (name, rank) => `${name}과 맞춰보면 ${couple ? '우리' : '이'} ${josa(who, '은/는')} ${rank}번째로 잘 맞아요`, axis: ['덜 맞아요', '잘 맞아요'],
+        title: (name, rank) => `나랑 ${name}의 궁합을 보면\n${couple ? '내 애인이' : '이 친구가'} ${rank}등이에요`, axis: ['나랑 덜 맞음', '나랑 잘 맞음'],
       }} />
       <button className="secondary" onClick={onAgain}>{couple ? '다시 물어보기' : '다른 친구랑 보기'}</button>
     </>

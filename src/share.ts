@@ -1,6 +1,6 @@
 import { STEM_TEXT, YEAR_TEXT } from './content'
-import type { Bond } from './engine/match'
-import { BOND_TEXT, LOVE_STYLE, WORRIES, flavorOf, type Pairing, type Tab, type WorryId } from './flavors'
+import { bondOf } from './engine/match'
+import { BOND_TEXT, LOVE_STYLE, WORRIES, comboOf, flavorOf, type Pairing, type Tab, type WorryId } from './flavors'
 
 /**
  * 공유 카드. 결과 종류마다 정적 페이지(/s/<id>.html)를 하나씩 만들어 두고 그 링크만 보낸다.
@@ -20,8 +20,9 @@ export const shareWorry = (id: WorryId, now: 0 | 1) =>
 export const shareAsk = (kind: Pairing) =>
   kind === 'match' ? card(kind, 'ask', '우리 궁합 몇 점일까?', '내 건 넣어뒀어. 네 생일만 넣으면 바로 나와.')
   : card(kind, 'ask', '우리 진짜 잘 맞을까?', '내 건 넣어뒀어. 자기 생일만 넣으면 바로 나와.')
-export const shareMatch = (kind: Pairing, bond: Bond) =>
-  card(kind, bond, `우리는 "${BOND_TEXT[kind][bond].title}"`, '우리 궁합 나왔어. 눌러서 점수 확인해봐.')
+/** a가 보내는 사람, b가 상대의 일간. 그림은 순서와 상관없이 조합마다 하나 */
+export const shareMatch = (kind: Pairing, a: number, b: number) =>
+  card(kind, `${a}-${b}`, `우리 둘이 합치면 "${comboOf(a, b)}"`, `${BOND_TEXT[kind][bondOf(a, b)].title}래. 눌러서 점수 확인해봐.`, `pair-${Math.min(a, b)}-${Math.max(a, b)}`)
 
 /** 빌드할 때 페이지로 만들 카드 전부 */
 export function allShareCards(fromYear: number): ShareCard[] {
@@ -32,7 +33,7 @@ export function allShareCards(fromYear: number): ShareCard[] {
     ...years.flatMap((y) => n(10).flatMap((g) => [shareYear(y, g, false), shareYear(y, g, true)])),
     ...n(10).map(shareLove),
     ...(Object.keys(WORRIES) as WorryId[]).flatMap((id) => [shareWorry(id, 0), shareWorry(id, 1)]),
-    ...(['match', 'lover'] as const).flatMap((k) => [shareAsk(k), ...(Object.keys(BOND_TEXT[k]) as Bond[]).map((b) => shareMatch(k, b))]),
+    ...(['match', 'lover'] as const).flatMap((k) => [shareAsk(k), ...n(100).map((i) => shareMatch(k, Math.floor(i / 10), i % 10))]),
   ]
 }
 

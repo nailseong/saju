@@ -38,4 +38,4 @@ npm run build
 궁합만 링크의 `#` 뒤에 여덟 자리 코드(일주, 띠, 오행 개수)를 싣는다. 받은 사람은 자기 생일만 넣으면 결과를 보고, 결과를 다시 보내면 두 사람 코드가 함께 담겨 바로 열린다. `src/engine/match.ts`
 
 - `src/share.ts` 카드 제목과 문구. 페이지는 빌드할 때 만들어진다.
-- `npm run gen:og` 카드 그림(`public/og/`)을 다시 만든다. 컵 그림을 바꿨을 때만 실행한다(macOS, Chrome 필요).
+- `npm run gen:og` 카드 그림(`public/og/`)을 다시 만든다. 컵 그림이나 궁합 라면 이름을 바꿨을 때 실행한다(macOS, Chrome 필요).
