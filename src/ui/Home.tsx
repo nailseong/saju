@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { EMPTY, parseBirth, type BirthInput } from '../birth'
-import { josa } from '../content'
 import { DEFAULT_PLACE, KOREA, WORLD } from '../engine/calendar'
 import { ambiguityOf, isKorea } from '../engine/saju'
-import { FLAVORS, type Tab } from '../flavors'
+import { FLAVORS, type Tab } from '../menu'
 import { track } from '../log'
 import { Cup } from './Cup'
 
@@ -217,19 +216,26 @@ function WorldPicker({ place, onPick }: { place: string; onPick: (id: string) =>
   )
 }
 
-/** 생일 입력 화면 */
-export function BirthPage({ saved, flavor, invitedBy, onSubmit }: { saved: BirthInput | null; flavor: Tab; invitedBy?: string; onSubmit: (v: BirthInput) => void }) {
-  useEffect(() => track('form', { tab: flavor, invited: !!invitedBy }), [])
+const INVITE = {
+  match: { title: ['친구가', '궁합을 물어봤어요'], lead: '내 생일만 넣으면 바로 나와요.', submit: '궁합 보기' },
+  lover: { title: ['애인이', '궁합을 물어봤어요'], lead: '내 생일만 넣으면 바로 나와요.', submit: '궁합 보기' },
+  room: { title: ['단톡방에서', '라면 끓이는 중'], lead: '내 생일만 넣으면 같은 냄비에 들어가요.', submit: '물 붓기' },
+}
+
+/** 생일 입력 화면. invite는 링크로 초대받아 왔을 때 */
+export function BirthPage({ saved, flavor, invite, onSubmit }: { saved: BirthInput | null; flavor: Tab; invite?: keyof typeof INVITE; onSubmit: (v: BirthInput) => void }) {
+  useEffect(() => track('form', { tab: flavor, invited: !!invite }), [])
+  const text = invite && INVITE[invite]
   return (
     <div className="page home">
       <header className="top"><a className="logo" href="#">한컵사주</a><a className="again" href="#">다른 맛 고르기</a></header>
       <main>
-        <div className={invitedBy ? 'hero invited' : 'hero'}>
-          {invitedBy ? <h1>{josa(invitedBy, '이/가')}<br />궁합을 물어봤어요</h1> : <h1>생일 넣고,<br />물 붓고, 끝.</h1>}
+        <div className={text ? 'hero invited' : 'hero'}>
+          {text ? <h1>{text.title[0]}<br />{text.title[1]}</h1> : <h1>생일 넣고,<br />물 붓고, 끝.</h1>}
           <Cup flavor={flavor} size={150} steam />
         </div>
-        {invitedBy && <p className="lead">내 생일만 넣으면 바로 나와요.</p>}
-        <BirthForm initial={saved} submitLabel={invitedBy ? '궁합 보기' : '물 붓기'} onSubmit={onSubmit} />
+        {text && <p className="lead">{text.lead}</p>}
+        <BirthForm initial={saved} submitLabel={text ? text.submit : '물 붓기'} onSubmit={onSubmit} />
         <p className="fine">생일은 이 기기에만 저장돼요. 더 맛있게 고치려고 익명 이용 기록을 남겨요.</p>
       </main>
     </div>

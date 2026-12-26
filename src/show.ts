@@ -1,0 +1,66 @@
+import type { Reading } from './birth'
+import { todayInSeoul } from './engine/calendar'
+import type { Fortune, Place, Relation } from './engine/fortune'
+import { stemElement, tenGodOfBranch, tenGodOfStem, yearPillar } from './engine/saju'
+import { GROUP, isPairing, type Tab, type WorryId } from './menu'
+
+/**
+ * 결과 공유하기. 받은 사람은 생일 없이 보낸 사람의 결과를 그대로 본다.
+ * 사주 값을 많이 담을수록 생일을 거꾸로 좁힐 수 있어서, 그 화면을 그리는 데 꼭 필요한 값만 담는다. 띠와 일지, 해마다의 점수는 뺀다.
+ *   공통: 일간(1) 강약(1) 제일 많은 오행(1) 시간을 아는지(1) 운세 연도(2)
+ *   사주: + 오행 개수(5),  신년운세: + 점수(2) 기운(2) 변화(2),  연애: + 일지의 십성(1),  퇴사각: + 월지의 십성(1),  다른 고민: + 그 기운이 없음·적당·많음(1)
+ *   매운맛을 먹은 화면이면 끝에 h
+ */
+const RELATIONS: Relation[] = ['clash', 'pair', 'trio', 'friction', 'awkward', 'same', 'none']
+const PLACES: Place[] = ['day', 'month', 'year', 'hour']
+const KINDS: Fortune['balance']['kind'][] = ['fill', 'over', 'fine']
+const SIZE: Partial<Record<Tab, number>> = { me: 5, year: 6 }
+
+export type Shown = Reading & { guest?: { hot: boolean; timed: boolean } }
+export const canShow = (tab: Tab) => !isPairing(tab) && tab !== 'room'
+
+/** 고민에 걸린 기운이 0 없음, 1 적당, 2 많음. 나 자신은 빼고 센다 */
+export function levelOf(t: { me: number; counts: number[] }, group: number): number {
+  const n = t.counts[(stemElement(t.me) + group) % 5] - (group === 0 ? 1 : 0)
+  return n <= 0 ? 0 : n <= 2 ? 1 : 2
+}
+
+export function encodeShow(r: Reading, tab: Tab, hot: boolean): string {
+  const { traits: t, fortune: f } = r
+  const more = tab === 'me' ? t.counts.join('')
+    : tab === 'year' ? `${f.score}${f.balance.element}${KINDS.indexOf(f.balance.kind)}${RELATIONS.indexOf(f.meet.relation)}${PLACES.indexOf(f.meet.place)}`
+    : tab === 'love' ? r.chart.day.b.toString(12)
+    : tab === 'work' ? tenGodOfBranch(t.me, r.chart.month.b) : levelOf(t, GROUP[tab as WorryId])
+  return `${t.me}${+t.strong}${t.dominant}${+!!r.chart.hour}${String(r.year).slice(2)}${more}${hot ? 'h' : ''}`
+}
+
+export function decodeShow(tab: Tab, code: string): Shown | null {
+  const m = /^(\d)([01])([0-4])([01])(\d\d)([0-9ab]+?)(h?)$/.exec(code)
+  if (!m || !canShow(tab) || m[6].length !== (SIZE[tab] ?? 1) || (tab !== 'love' && /[ab]/.test(m[6]))) return null
+  const me = +m[1], strong = m[2] === '1', dominant = +m[3], timed = m[4] === '1', year = 2000 + +m[5], more = m[6]
+  const mine = stemElement(me), today = todayInSeoul()
+  let counts = [0, 0, 0, 0, 0], dayB = me % 2, monthB = 0, score = 0, element = 0, kind = 2, relation = 6, place = 0
+  if (tab === 'me') {
+    counts = [...more].map(Number)
+    if (counts.reduce((a, b) => a + b, 0) !== (timed ? 8 : 6) || !counts[mine]) return null
+  } else if (tab === 'year') {
+    score = +more.slice(0, 2);[element, kind, relation, place] = [...more.slice(2)].map(Number)
+    if (element > 4 || !KINDS[kind] || !RELATIONS[relation] || !PLACES[place]) return null
+  } else if (tab === 'love') {
+    dayB = parseInt(more, 12)
+    if (dayB % 2 !== me % 2) return null
+  } else if (tab === 'work') {
+    monthB = Array.from({ length: 12 }, (_, i) => i).find((i) => tenGodOfBranch(me, i) === +more)! // 십성이 같게 나오는 아무 월지
+  } else {
+    if (+more > 2) return null
+    counts[(mine + GROUP[tab as WorryId]) % 5] = [0, 1, 3][+more] + (GROUP[tab as WorryId] === 0 ? 1 : 0)
+  }
+  const lacking = tab === 'me' ? [4, 0, 1, 2, 3].map((k) => (mine + k) % 5).filter((e) => !counts[e]) : []
+  return {
+    chart: { sajuYear: 0, day: { s: me, b: dayB }, year: { s: 0, b: 0 }, month: { s: 0, b: monthB }, hour: null },
+    traits: { me, counts, lacking, dominant, strong, support: strong ? 1 : 0 },
+    fortune: { year, score, god: tenGodOfStem(me, yearPillar(year).s), balance: { element, kind: KINDS[kind] }, meet: { relation: RELATIONS[relation], place: PLACES[place] } },
+    scores: [], year, birthYear: null, gender: '', daeun: null, onBoundary: false,
+    say: (text) => (year > today.y ? text.replaceAll('올해', '새해') : text), guest: { hot: !!m[7], timed },
+  }
+}

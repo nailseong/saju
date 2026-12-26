@@ -7,11 +7,11 @@ import { chartFromSajuDay, traitsOf, type Chart, type Traits } from './saju'
  */
 export type Lens = 'age' | 'animal' | 'hour' | 'nature'
 
-/** 비교의 기준이 되는 나. 초대 링크로 온 사람은 birthYear와 hourB를 모를 수 있다 */
-export type Self = { yearB: number; dayS: number; timed: boolean; hourB: number | null; birthYear: number | null }
+/** 비교의 기준이 되는 나. 초대 링크로 온 사람은 birthYear와 hourB를, 친구가 보여준 결과는 띠까지 모른다 */
+export type Self = { yearB: number | null; dayS: number; timed: boolean; hourB: number | null; birthYear: number | null }
 
 export const lensesOf = (me: Self): Lens[] => [
-  ...(me.birthYear !== null ? ['age' as const] : []), 'animal', ...(me.hourB !== null ? ['hour' as const] : []), 'nature',
+  ...(me.birthYear !== null ? ['age' as const] : []), ...(me.yearB !== null ? ['animal' as const] : []), ...(me.hourB !== null ? ['hour' as const] : []), 'nature',
 ]
 
 const LOCAL = localOffsetSec(DEFAULT_PLACE)
@@ -27,7 +27,7 @@ function eachPeer(lens: Lens, me: Self, visit: (c: Chart, t: Traits) => void): n
     if (lens === 'nature' && (((day + 17) % 10) + 10) % 10 !== me.dayS) continue
     // 띠가 맞는 해와 그 다음 해 초(입춘 전)만 보면 된다
     if (lens === 'animal') {
-      const gap = (((new Date(day * DAY * 1000).getUTCFullYear() - 4 - me.yearB) % 12) + 12) % 12
+      const gap = (((new Date(day * DAY * 1000).getUTCFullYear() - 4 - me.yearB!) % 12) + 12) % 12
       if (gap > 1) continue
     }
     for (const h of hours) {

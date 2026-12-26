@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { flavorOf, type Tab } from '../flavors'
+import { flavorOf, type Tab } from '../menu'
 
 const INK = '#33201a'
 const line = { stroke: INK, strokeWidth: 4, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
@@ -78,6 +78,15 @@ const FLAVOR_TOPPINGS: Record<Tab, ReactNode> = {
     <g transform="translate(-22 14) rotate(-10 100 60) scale(.82)"><path d="M100 82C60 60 56 40 66 27c10-12 27-9 34 5 7-14 24-17 34-5 10 13 6 33-34 55z" fill="#ff9db0" /></g>
     <g transform="translate(56 12) rotate(9 100 60) scale(.82)"><path d="M100 82C60 60 56 40 66 27c10-12 27-9 34 5 7-14 24-17 34-5 10 13 6 33-34 55z" fill="#ee3f2b" /></g>
   </g>,
+  idol: <g {...line}>{/* 응원봉 */}
+    <g transform="rotate(10 100 80)"><path d="M91 84V54h18v30z" fill="#fffdf5" /><circle cx="100" cy="34" r="25" fill="#c9b5ff" /><path d="m100 19 5 10 11 1-8 8 2 11-10-5-10 5 2-11-8-8 11-1z" fill="#ffd95a" strokeWidth="3" /></g>
+    <path d="M56 30l-8-6M54 46H44M142 20l7-7M150 40h10" fill="none" />
+  </g>,
+  room: <g {...line}>{/* 여럿이 한 컵 */}
+    <g transform="translate(-22 22) scale(.7)">{TOPPINGS[0]}</g>
+    <g transform="translate(82 22) scale(.7)">{TOPPINGS[3]}</g>
+    <g transform="translate(29 20) scale(.72)">{TOPPINGS[2]}</g>
+  </g>,
   confess: TOPPINGS[3],
   money: <g {...line}>{/* 동전 하나 */}
     <circle cx="100" cy="50" r="33" fill="#ffc93c" />
@@ -134,6 +143,31 @@ export function Cup({ stem = null, flavor, pair, size = 160, steam = false, open
     </svg>
   )
 }
+
+/** 단톡방 냄비. 들어온 사람의 토핑이 하나씩 꽂힌다(최대 12) */
+export function Pot({ stems, width = 300 }: { stems: number[]; width?: number }) {
+  const back = stems.slice(0, stems.length < 5 ? stems.length : Math.ceil(stems.length / 2)), front = stems.slice(back.length)
+  const row = (list: number[], y: number, spread: number) => list.map((s, i) => {
+    const x = 160 + (i - (list.length - 1) / 2) * Math.min(52, spread / Math.max(1, list.length))
+    return <g key={`${y}-${i}`} transform={`translate(${x - 52} ${y}) scale(.52)`}>{TOPPINGS[s]}</g>
+  })
+  return (
+    <svg className="cup pot" width={width} height={width * 0.72} viewBox="0 0 320 230" aria-hidden="true">
+      <ellipse cx="160" cy="220" rx="104" ry="8" fill={INK} opacity=".13" />
+      <g className="steam" fill="none" stroke="#fffdf5" strokeWidth="8" strokeLinecap="round"><path d="M46 52q-11-13 0-26t0-22" /><path d="M276 54q11-13 0-26t0-22" /></g>
+      <path d="M34 122q-24-2-22 16t26 16M286 122q24-2 22 16t-26 16" fill="none" {...line} strokeWidth="9" />
+      <ellipse cx="160" cy="92" rx="128" ry="26" fill="#f6b04a" {...line} />
+      <path d="M46 92q14-13 29 0t29 0 29 0 29 0 29 0 29 0 29 0 22 0" fill="none" stroke="#ffe7a3" strokeWidth="8" strokeLinecap="round" />
+      <g className="topping">{row(back, 40, 226)}{row(front, 56, 214)}</g>
+      <path d="M32 92q128 44 256 0l-10 92q-3 24-28 27-90 9-180 0-25-3-28-27z" fill="#ffd95a" {...line} />
+      <path d="M36 122q124 40 248 0" fill="none" stroke="#fff3d0" strokeWidth="7" strokeLinecap="round" />
+      <g fill={INK}><circle cx="132" cy="166" r="8" /><circle cx="188" cy="166" r="8" /><circle cx="135" cy="163" r="2.500" fill="#fff" /><circle cx="191" cy="163" r="2.500" fill="#fff" /><path d="M150 173q10 11 20 0" fill="none" {...line} /></g>
+      <ellipse cx="112" cy="180" rx="9" ry="5.500" fill="#f07f98" opacity=".6" /><ellipse cx="208" cy="180" rx="9" ry="5.500" fill="#f07f98" opacity=".6" />
+    </svg>
+  )
+}
+
+export const Chili = () => <svg width="34" height="34" viewBox="62 2 84 88" aria-hidden="true">{TOPPINGS[3]}</svg>
 
 export function ShareIcon() {
   return (

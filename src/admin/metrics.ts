@@ -1,16 +1,17 @@
-import { FLAVORS } from '../flavors'
+import { FLAVORS } from '../menu'
 
 /** 서버에 쌓인 기록 한 줄 */
 export type Row = { t: number; u: string; s: string; i: string; e: string; p: Record<string, string | number | boolean | undefined> }
 
 export const DAY_MS = 86_400_000
+const HOUR = 3_600_000
 /** 한국 날짜 번호 */
 export const dayOf = (t: number) => Math.floor((t + 9 * 3_600_000) / DAY_MS)
 export const dayStart = (day: number) => day * DAY_MS - 9 * 3_600_000
 
 export type Rate = { hit: number; of: number }
 export type Step = { name: string; n: number }
-export type TabStat = { id: string; name: string; viewers: number; sharers: number; sec: number; compared: number }
+export type TabStat = { id: string; name: string; viewers: number; sharers: number; sec: number; compared: number; spicy: number }
 export type Visit = { id: string; start: number; who: string; fresh: boolean; from: string; device: string; steps: string[] }
 export type Report = ReturnType<typeof analyze>
 
@@ -20,9 +21,22 @@ const nameOf = (id: string) => (id === 'year' ? '신년운세' : FLAVORS.find((f
 const users = (rows: Row[]) => new Set(rows.map((r) => r.u))
 const both = (a: Set<string>, b: Set<string>) => [...a].filter((x) => b.has(x)).length
 
+/** 겹친 기록을 빼고, 카톡에서 사파리로 넘어온 사람을 한 사람으로 합친다 */
 export function clean(rows: Row[]): Row[] {
   const seen = new Set<string>()
-  return rows.filter((r) => !seen.has(r.i) && seen.add(r.i)).sort((a, b) => a.t - b.t)
+  const list = rows.filter((r) => !seen.has(r.i) && seen.add(r.i)).sort((a, b) => a.t - b.t)
+  const same = new Map<string, string>() // 넘어온 번호 → 원래 번호
+  const last = new Map<string, { t: number; os: string }>()
+  return list.map((r) => {
+    const prev = str(r.p.prev), was = last.get(prev)
+    // 카톡으로 받은 친구는 카톡 안에서 연다. 같은 기종의 일반 브라우저로 한 시간 안에 이어 열었을 때만 같은 사람으로 본다
+    const moved = r.e === 'visit' && !!r.p.fresh && r.p.app === 'browser' && !!was && was.os === r.p.os && r.t - was.t < HOUR
+    if (moved) same.set(r.u, same.get(prev) ?? prev)
+    if (r.e === 'visit') last.set(r.u, { t: r.t, os: str(r.p.os) })
+    else if (last.has(r.u)) last.get(r.u)!.t = r.t
+    const u = same.get(r.u)
+    return u ? { ...r, u, p: moved ? { ...r.p, fresh: false } : r.p } : r
+  })
 }
 
 /** rows는 clean을 거친 전체 기록, from부터 now까지를 센다. 공유 출처를 찾을 때는 from 이전 기록도 본다 */
@@ -93,13 +107,32 @@ export function analyze(rows: Row[], from: number, now: number) {
     { name: '상대가 결과를 또 공유함', n: replied.length }, { name: '그 결과도 열림', n: replied.filter((l) => replies(l).some((x) => x.opened.length)).length },
   ]
 
+  // 공유한 결과가 새 사람을 부르고, 그 사람이 또 공유하나. 매운맛 카드도 여기 들어간다
+  const sent = [...links.values()].filter((l) => l.kind === 'result' && l.t >= from && l.t <= now && (l.done || l.opened.length))
+  const tasted = sent.filter((l) => did(l, own))
+  const spread: Step[] = [
+    { name: '결과 공유함', n: sent.length }, { name: '친구가 열어봄', n: sent.filter((l) => l.opened.length).length },
+    { name: '나도 먹어보기 누름', n: sent.filter((l) => did(l, (r) => r.e === 'try' || own(r))).length }, { name: '친구도 자기 결과를 봄', n: tasted.length },
+    { name: '그 친구도 공유함', n: tasted.filter((l) => did(l, (r) => r.e === 'share_done')).length },
+  ]
+
+  // 단톡방 초대 링크 하나가 어디까지 갔나
+  const calls = [...links.values()].filter((l) => l.kind === 'room' && l.t >= from && l.t <= now && (l.done || l.opened.length))
+  const joined = calls.filter((l) => did(l, (r) => r.e === 'room_join' && !r.p.made))
+  const joins = pick('room_join')
+  const room: Step[] = [
+    { name: '냄비 링크 던짐', n: calls.length }, { name: '누가 열어봄', n: calls.filter((l) => l.opened.length).length }, { name: '냄비에 들어옴', n: joined.length },
+    { name: '들어온 사람이 또 초대함', n: joined.filter((l) => { const o = openedBy(l); return calls.some((x) => o.has(x.u) && x.t >= o.get(x.u)!) }).length },
+  ]
+  const pots = { made: joins.filter((r) => r.p.made).length, joined: joins.filter((r) => !r.p.made).length, biggest: Math.max(0, ...joins.map((r) => Number(r.p.size))) }
+
   const tabs: TabStat[] = FLAVORS.map(({ id }) => {
     const mine = inside.filter((r) => r.p.tab === id)
     const seen = users(mine.filter((r) => r.e === 'result'))
     const sec = mine.filter((r) => r.e === 'leave').reduce((a, r) => a + Number(r.p.sec), 0)
     return {
       id, name: nameOf(id), viewers: seen.size, sec: seen.size ? Math.round(sec / seen.size) : 0,
-      sharers: both(users(mine.filter((r) => r.e === 'share_done')), seen), compared: both(users(mine.filter((r) => r.e === 'compare_view')), seen),
+      sharers: both(users(mine.filter((r) => r.e === 'share_done')), seen), compared: both(users(mine.filter((r) => r.e === 'compare_view')), seen), spicy: both(users(mine.filter((r) => r.e === 'spicy')), seen),
     }
   }).sort((a, b) => b.viewers - a.viewers)
 
@@ -122,7 +155,7 @@ export function analyze(rows: Row[], from: number, now: number) {
       tabs: { hit: tabCount, of: viewers.size },
       back: { hit: couldReturn.filter(([, d]) => d.size > 1).length, of: couldReturn.length },
     } satisfies Record<string, Rate>,
-    funnel, invite, tabs, daily,
+    funnel, invite, spread, room, pots, tabs, daily,
     sources: tally(pick('visit').map((r) => (r.p.src === 'share' ? '공유 링크' : '직접 접속'))),
     devices: tally(pick('visit').map(deviceOf)),
     friction: {
@@ -159,11 +192,14 @@ function tell(r: Row): string | null {
     case 'form': return r.p.invited ? '초대받아 생일 화면' : '생일 화면'
     case 'form_error': return r.p.field === 'date' ? '생일 오류' : '시간 오류'
     case 'submit': return '생일 넣음'
-    case 'ask_view': return `${tab} 물어보기 화면`
+    case 'ask_view': return `${tab} 첫 화면`
     case 'result': return `${tab} 결과`
     case 'leave': return `${r.p.sec}초 머묾`
+    case 'try': return '나도 먹어보기 누름'
+    case 'spicy': return '매운맛 먹음'
     case 'compare_lens': return '비교 바꿔봄'
-    case 'share_done': return r.p.kind === 'ask' ? '물어보기 보냄' : '공유 보냄'
+    case 'room_join': return r.p.made ? '냄비 올림' : `냄비에 들어감(${r.p.size}명째)`
+    case 'share_done': return r.p.kind === 'room' ? '단톡방에 링크 던짐' : r.p.kind === 'ask' ? '물어보기 보냄' : '공유 보냄'
     case 'error': return '오류'
     default: return null
   }

@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import type { Tab } from './flavors'
+import type { Tab } from './menu'
 
 /**
  * 익명 이용 기록. 생일, 사주, 궁합 코드는 절대 넣지 않는다. 무엇을 눌렀는지만 남긴다.
@@ -7,10 +7,10 @@ import type { Tab } from './flavors'
  */
 export const LOG_API: string = import.meta.env.VITE_LOG_API ?? (location.hostname === 'nailseong.github.io' ? 'https://macmini.taildd26e9.ts.net/saju' : '')
 
-/** 공유 종류. ask 궁합 물어보기, pair 궁합 결과 보내기, result 그 밖의 결과 */
-export type ShareKind = 'ask' | 'pair' | 'result'
+/** 공유 종류. ask 궁합 물어보기, room 단톡방 라면 초대, pair 궁합 결과 보내기, result 혼자 보는 결과 */
+export type ShareKind = 'ask' | 'pair' | 'result' | 'room'
 export type EventProps = {
-  visit: { src: 'share' | 'direct'; ref: string; tab: string; codes: number; fresh: boolean; app: string; os: string }
+  visit: { src: 'share' | 'direct'; ref: string; tab: string; codes: number; fresh: boolean; app: string; os: string; prev: string }
   menu: Record<never, never>
   pick: { tab: Tab }
   form: { tab: Tab; invited: boolean }
@@ -23,6 +23,9 @@ export type EventProps = {
   compare_lens: { tab: Tab; lens: string }
   share_tap: { tab: Tab; kind: ShareKind; ref: string; how: 'sheet' | 'copy' }
   share_done: { tab: Tab; kind: ShareKind; ref: string; how: 'sheet' | 'copy' }
+  room_join: { made: boolean; size: number } // 방을 만들거나 들어감. size는 나를 넣은 인원
+  spicy: { tab: Tab }
+  try: { tab: Tab } // 남의 결과를 보고 '나도 먹어보기'를 누름
   again: { tab: Tab }
   error: { msg: string }
 }
@@ -74,19 +77,27 @@ export function startLog() {
   const m = /^(#[a-z]+)(?:\/([^-]*))?-([a-z0-9]{8})$/.exec(location.hash)
   if (m) history.replaceState(null, '', m[2] ? `${m[1]}/${m[2]}` : m[1])
   on = !!LOG_API && !navigator.webdriver && !read(localStorage, STAFF, null)
-  if (!on) return
+  const from = /[?&]v=([a-z0-9]{6,24})/.exec(location.search)?.[1] ?? ''
+  const ua = navigator.userAgent
+  const app = /KAKAOTALK/i.test(ua) ? 'kakao' : /Instagram/i.test(ua) ? 'instagram' : 'browser'
+  const at = (search: string) => history.replaceState(null, '', location.pathname + search + location.hash)
+  if (!on) { if (from) at(''); return }
   uid = read(localStorage, UID, '')
   const fresh = !uid
   if (fresh) write(localStorage, UID, (uid = newId(12)))
+  // 카톡 안에서 '사파리로 열기'를 하면 이 주소가 그대로 넘어간다. 저장 공간이 달라 새 사람이 되는데, v로 같은 사람인 걸 알 수 있다
+  if (app !== 'browser') at(`?v=${uid}`)
+  else if (from) at('')
+  const prev = from === uid ? '' : from
   queue = read<Queued[]>(localStorage, QUEUE, [])
   const last = read<{ id: string; t: number } | null>(sessionStorage, SESSION, null)
   const again = last && Date.now() - last.t < IDLE
   session = again ? last.id : newId(10)
-  if (!again || m) {
-    const ua = navigator.userAgent, [tab = '', arg = ''] = location.hash.slice(1).split('/')
+  if (!again || m || prev) {
+    const [tab = '', arg = ''] = location.hash.slice(1).split('/')
     track('visit', {
-      src: m || document.referrer.includes('/saju/s/') ? 'share' : 'direct', ref: m?.[3] ?? '', tab, codes: arg ? arg.split('.').length : 0, fresh,
-      app: /KAKAOTALK/i.test(ua) ? 'kakao' : /Instagram/i.test(ua) ? 'instagram' : 'browser',
+      src: m || document.referrer.includes('/saju/s/') ? 'share' : 'direct', ref: m?.[3] ?? '', tab, codes: !arg ? 0 : arg.split('.').length, fresh,
+      app, prev,
       os: /iPhone|iPad/.test(ua) ? 'ios' : /Android/.test(ua) ? 'android' : 'pc',
     })
   }

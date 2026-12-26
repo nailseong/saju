@@ -58,12 +58,13 @@ export function readSaju(solar: Ymd, time: Hm | null, today = todayInSeoul(), o:
   const traits = traitsOf(chart)
   const year = fortuneYear(today)
   const fortune = fortuneOf(chart, traits, year)
+  const scores = [-1, 0, 1, 2, 3].map((k) => fortuneOf(chart, traits, year + k).score) // 작년부터 3년 뒤까지
   const daeun = o.gender ? daeunOf(chart, birthToUtc(solar, time ?? { h: 12, mi: 0 }, rule.place), solar.y, o.gender) : null
   // 연말에는 다음 해를 보므로 "올해"라고 부르면 틀린다
   const say = (text: string) => (year > today.y ? text.replaceAll('올해', '새해') : text)
   // 시간을 모르는데 그날 절기가 바뀌면 연·월주가 확실하지 않다
   const edge = [{ h: 0, mi: 0 }, { h: 23, mi: 59 }].map((t) => chartFromBirth(solar, t, rule))
   const onBoundary = !time && edge[0].month.b !== edge[1].month.b
-  return { chart, traits, onBoundary, daeun, gender: o.gender ?? '', fortune, year, birthYear: solar.y, say }
+  return { chart, traits, onBoundary, daeun, gender: o.gender ?? '', fortune, scores, year, birthYear: solar.y as number | null, say }
 }
 export type Reading = ReturnType<typeof readSaju>

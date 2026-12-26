@@ -16,6 +16,8 @@ const cards = [
   ...FLAVORS.filter((f) => f.id !== 'me').map((f) => ({ id: f.id, bg: f.tint || '#ffe193', cups: [{ flavor: f.id }] })),
   ...Array.from({ length: 100 }, (_, i) => [Math.floor(i / 10), i % 10]).filter(([a, b]) => a <= b).map(([a, b]) => ({ id: `pair-${a}-${b}`, bg: '#ffd9b0', pair: [a, b] })),
 ]
+const only = process.argv.slice(2) // 예) npm run gen:og -- idol room
+if (only.length) cards.splice(0, cards.length, ...cards.filter((c) => only.includes(c.id)))
 const cup = (props) => renderToStaticMarkup(h(Cup, props))
 const cell = (c) => `<div class="c" style="background:${c.bg}">${c.pair
   ? `<div class="sum">${cup({ stem: c.pair[0], size: 210 })}<i>+</i>${cup({ stem: c.pair[1], size: 210 })}<i>=</i>${cup({ pair: c.pair, size: 340, steam: true })}</div><h1>${comboOf(...c.pair)}</h1>`

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import type { Reading } from '../birth'
+import type { Shown } from '../show'
 import { ANIMALS, STEM_TEXT } from '../content'
 import { binOf, lensesOf, rankBy, shareBy, type Lens, type Self } from '../engine/cohort'
 import type { Tab } from '../flavors'
@@ -8,8 +8,8 @@ import { BRANCHES, type Chart, type Traits } from '../engine/saju'
 
 const KINDS: Record<Lens, string> = { age: '같은 년생', animal: '같은 띠', hour: '같은 생시', nature: '같은 기운' }
 
-export const selfOf = ({ chart, birthYear }: Reading): Self =>
-  ({ yearB: chart.year.b, dayS: chart.day.s, timed: !!chart.hour, hourB: chart.hour?.b ?? null, birthYear })
+export const selfOf = ({ chart, birthYear, guest }: Shown): Self =>
+  ({ yearB: guest ? null : chart.year.b, dayS: chart.day.s, timed: guest ? guest.timed : !!chart.hour, hourB: chart.hour?.b ?? null, birthYear })
 
 type Mark = { name: string; value: number }
 export type Topic =
@@ -18,19 +18,25 @@ export type Topic =
   /** 점수로 줄 세웠을 때 몇 번째인지 */
   | { type: 'rank'; mark: Mark; score: (c: Chart, t: Traits) => number; title: (name: string, rank: number) => string; axis: [string, string]; more?: (lens: Lens) => string }
 
-/** 모든 결과 화면에 들어가는 비교 카드. id가 같으면 계산을 다시 하지 않는다 */
-export function Compare({ tab, self, topic, id = tab }: { tab: Tab; self: Self; topic: Topic; id?: string }) {
+/** 비교 카드가 화면에 반쯤 보이면 한 번 기록한다 */
+export function useSeen(tab: Tab) {
   const box = useRef<HTMLElement>(null)
   useEffect(() => {
     const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); track('compare_view', { tab }) } }, { threshold: 0.5 })
     io.observe(box.current!)
     return () => io.disconnect()
   }, [tab])
+  return box
+}
+
+/** 모든 결과 화면에 들어가는 비교 카드. id가 같으면 계산을 다시 하지 않는다 */
+export function Compare({ tab, self, topic, id = tab, guest = false }: { guest?: boolean; tab: Tab; self: Self; topic: Topic; id?: string }) {
+  const box = useSeen(tab)
   const lenses = lensesOf(self)
   const [lens, setLens] = useState<Lens>(lenses[0])
   const names: Record<Lens, string> = {
     age: `${String(self.birthYear).slice(2)}년생`,
-    animal: `${ANIMALS[self.yearB]}띠`,
+    animal: self.yearB === null ? '' : `${ANIMALS[self.yearB]}띠`,
     hour: self.hourB === null ? '' : `${BRANCHES[self.hourB]}시생`,
     nature: STEM_TEXT[self.dayS].topping,
   }
@@ -43,7 +49,7 @@ export function Compare({ tab, self, topic, id = tab }: { tab: Tab; self: Self; 
     const share = shareBy(lens, self, topic.size, topic.key)
     const n = Math.round(share[topic.mine])
     return {
-      title: n < 1 ? `${who} 중 나 같은 사람은 1명도 안 돼요` : `${who} 중 ${n}명이 나처럼 ${topic.what}`,
+      title: n < 1 ? `${who} 중 ${guest ? '이 친구' : '나'} 같은 사람은 1명도 안 돼요` : `${who} 중 ${n}명이 ${guest ? '이 친구' : '나'}처럼 ${topic.what}`,
       view: topic.names ? <Bars share={share} names={topic.names} mine={topic.mine} /> : <Dots n={n} />,
       more: topic.more?.(share),
     }
@@ -52,9 +58,9 @@ export function Compare({ tab, self, topic, id = tab }: { tab: Tab; self: Self; 
   return (
     <section ref={box} className="card peek">
       <p className="peek-title">남들은 어떨까?</p>
-      <div className="lenses" role="group" aria-label="비교할 사람들">
+      {lenses.length > 1 && <div className="lenses" role="group" aria-label="비교할 사람들">
         {lenses.map((l) => <button key={l} aria-pressed={l === lens} onClick={() => { setLens(l); track('compare_lens', { tab, lens: l }) }}><span>{KINDS[l]}</span>{names[l]}</button>)}
-      </div>
+      </div>}
       <h2>{body.title}</h2>
       {body.view}
       {body.more && <p className="more">{body.more}</p>}
@@ -62,8 +68,8 @@ export function Compare({ tab, self, topic, id = tab }: { tab: Tab; self: Self; 
   )
 }
 
-function Histogram({ bins, mark, axis }: { bins: number[]; mark: Mark; axis: [string, string] }) {
-  const top = Math.max(...bins), at = binOf(mark.value)
+export function Histogram({ bins, mark, axis, at = binOf(mark.value) }: { bins: number[]; mark: Mark; axis: [string, string]; at?: number }) {
+  const top = Math.max(...bins)
   return (
     <div>
       <div className="hist" role="img" aria-label={`점수 분포. ${mark.name} ${mark.value}점`}>

@@ -122,6 +122,8 @@ function Dashboard({ r, at }: { r: Report; at: number }) {
 
         <Card title="처음 온 사람은 어디서 나가나" note="앞 단계를 모두 거친 사람 수예요."><Funnel steps={r.funnel} unit="명" /></Card>
         <Card title="궁합 물어보기는 돌아오나" note="보낸 링크 하나하나가 어디까지 갔는지예요."><Funnel steps={r.invite} unit="개" /></Card>
+        <Card title="공유한 결과가 퍼지나" note="결과를 공유한 링크 하나하나가 어디까지 갔는지예요."><Funnel steps={r.spread} unit="개" /></Card>
+        <Card title="단톡방 라면은 퍼지나" note={`냄비 ${r.pots.made}개에 ${r.pots.joined}명이 들어왔어요. 제일 큰 냄비는 ${r.pots.biggest}명이에요.`}><Funnel steps={r.room} unit="개" /></Card>
 
         <Card title="날짜별" wide>
           <div className="trio">
@@ -134,7 +136,7 @@ function Dashboard({ r, at }: { r: Report; at: number }) {
         <Card title="어떤 맛이 인기 있나" wide>
           <div className="scroll">
             <table>
-              <thead><tr><th>맛</th><th>본 사람</th><th>공유한 사람</th><th>비교까지 본 사람</th><th>1인당 머문 시간</th></tr></thead>
+              <thead><tr><th>맛</th><th>본 사람</th><th>공유한 사람</th><th>비교까지 본 사람</th><th>매운맛 먹은 사람</th><th>1인당 머문 시간</th></tr></thead>
               <tbody>
                 {r.tabs.map((t) => (
                   <tr key={t.id}>
@@ -142,6 +144,7 @@ function Dashboard({ r, at }: { r: Report; at: number }) {
                     <td><Meter n={t.viewers} top={r.tabs[0].viewers} /></td>
                     <td>{t.sharers}명{t.viewers > 0 && <small> {pct({ hit: t.sharers, of: t.viewers })}%</small>}</td>
                     <td>{t.compared}명{t.viewers > 0 && <small> {pct({ hit: t.compared, of: t.viewers })}%</small>}</td>
+                    <td>{t.spicy}명{t.viewers > 0 && <small> {pct({ hit: t.spicy, of: t.viewers })}%</small>}</td>
                     <td>{t.sec}초</td>
                   </tr>
                 ))}

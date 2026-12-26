@@ -12,7 +12,7 @@ const sharePages = (): Plugin => ({
       this.emitFile({ type: 'asset', fileName: `s/${c.id}.html`, source: sharePage(c, SITE) })
     }
     // 없어진 공유 링크는 첫 화면으로, 궁합 링크는 # 뒤 코드를 살려 궁합 화면으로 보낸다
-    this.emitFile({ type: 'asset', fileName: '404.html', source: `<!doctype html><meta charset="utf-8"><title>한컵사주</title><script>var m=/\\/s\\/(match|lover)-/.exec(location.pathname),h=location.hash.slice(1);location.replace('/saju/'+(m&&h?'#'+m[1]+'/'+h:''))</script><a href="/saju/">한컵사주 열기</a>` })
+    this.emitFile({ type: 'asset', fileName: '404.html', source: `<!doctype html><meta charset="utf-8"><title>한컵사주</title><script>var m=/\\/s\\/(match|lover|idol|room)-/.exec(location.pathname),h=location.hash.slice(1);location.replace('/saju/'+(m&&h?'#'+m[1]+'/'+h:''))</script><a href="/saju/">한컵사주 열기</a>` })
   },
 })
 
@@ -34,7 +34,7 @@ async function drawMenu(): Promise<string> {
   }
 }
 /** 메뉴가 아닌 화면이거나 생일이 저장돼 있으면 미리 그린 메뉴를 치운다. 스크립트보다 먼저 누른 버튼은 기억해 둔다 */
-const HIDE = `try{var s=localStorage.getItem('hancup.birth')}catch(e){}if(location.hash.length>1||s)document.documentElement.className='other'`
+const HIDE = (page: string) => `try{var s=localStorage.getItem('hancup.birth')}catch(e){}if(location.hash.length>1||s)document.documentElement.className='other';if(/^#(\\w+\\/.+\\.|(?!input|room|match|lover|idol)\\w+\\/.)/.test(location.hash)){var l=document.createElement('link');l.rel='modulepreload';l.href='/saju/${page}';document.head.appendChild(l)}`
 const EARLY = `var r=document.getElementById('root'),d=document.documentElement;if(d.className){r.textContent='';d.className=''}else r.onclick=function(e){var b=e.target.closest('button');if(b)window.early=[].indexOf.call(r.querySelectorAll('button'),b)}`
 
 /** 첫 화면을 빨리 그리도록 CSS와 메뉴를 HTML에 바로 넣는다. 글꼴을 preload하면 스크립트가 밀려 궁합 링크가 늦게 떠서 쓰지 않는다 */
@@ -46,11 +46,13 @@ const fastStart = (): Plugin => ({
     async handler(html, { bundle, path }) {
       const inlined = html.replace(/<link rel="stylesheet"[^>]*href="\/saju\/([^"]+)">/g, (_, name: string) => {
         const file = bundle![name]
-        return `<style>${file.type === 'asset' ? file.source : ''}</style>`
+        // 꺼 둔 link는 받지 않는다. 결과 코드를 받을 때 Vite가 같은 CSS를 다시 받는 것을 막는다
+        return `<style>${file.type === 'asset' ? file.source : ''}</style><link rel="stylesheet" disabled href="/saju/${name}">`
       })
       if (!path.endsWith('index.html')) return inlined
+      const page = Object.values(bundle!).find((f) => f.type === 'chunk' && f.facadeModuleId?.endsWith('/Page.tsx'))!.fileName // 결과로 바로 여는 링크면 결과 코드도 함께 받는다
       const menu = await drawMenu()
-      return inlined.replace('</head>', () => `<style>.other #root{display:none}</style><script>${HIDE}</script></head>`).replace('<div id="root"></div>', () => `<div id="root">${menu}</div>\n    <script>${EARLY}</script>`)
+      return inlined.replace('</head>', () => `<style>.other #root{display:none}</style><script>${HIDE(page)}</script></head>`).replace('<div id="root"></div>', () => `<div id="root">${menu}</div>\n    <script>${EARLY}</script>`)
     },
   },
 })

@@ -1,24 +1,8 @@
 import type { Bond } from './engine/match'
 import type { Relation } from './engine/fortune'
 
-/** 결과 화면(맛) 목록. 홈 메뉴 순서 그대로. band2가 있으면 컵 띠를 반반으로 칠한다 */
-export const FLAVORS = [
-  { id: 'me', group: '내 컵', name: '나의 사주', taste: '기본맛', band: '#d93722', band2: '', tint: '' },
-  { id: 'year', group: '내 컵', name: '신년운세', taste: '떡국맛', band: '#e3a02f', band2: '', tint: '' },
-  { id: 'match', group: '둘이서', name: '친구랑 궁합', taste: '반반맛', band: '#3f86d1', band2: '#ee5a3d', tint: '#ffd9b0' },
-  { id: 'lover', group: '둘이서', name: '애인이랑 궁합', taste: '커플세트맛', band: '#f07f98', band2: '#d93722', tint: '#ffd0d0' },
-  { id: 'love', group: '요즘 드는 생각', name: '내 연애 왜 이래?', taste: '하트어묵맛', band: '#f07f98', band2: '', tint: '#ffd3da' },
-  { id: 'confess', group: '요즘 드는 생각', name: '고백할까 말까', taste: '매콤고추맛', band: '#ee5a3d', band2: '', tint: '#ffc9b3' },
-  { id: 'work', group: '요즘 드는 생각', name: '이거 퇴사각?', taste: '삼각김밥맛', band: '#3b4a5a', band2: '', tint: '#d9e2e0' },
-  { id: 'money', group: '요즘 드는 생각', name: '내 돈 다 어디 갔지', taste: '마지막 동전맛', band: '#2f7d6b', band2: '', tint: '#c9e8d8' },
-  { id: 'people', group: '요즘 드는 생각', name: '사람 만나기 귀찮아', taste: '혼밥맛', band: '#94a3b8', band2: '', tint: '#dbe1ea' },
-  { id: 'study', group: '요즘 드는 생각', name: '공부는 내일부터', taste: '벼락치기맛', band: '#6b7fd7', band2: '', tint: '#d5dcf8' },
-  { id: 'gloom', group: '요즘 드는 생각', name: '그냥 다 답답해', taste: '콩나물해장맛', band: '#7fb24a', band2: '', tint: '#dcecb9' },
-] as const
-export type Tab = (typeof FLAVORS)[number]['id']
-export type Pairing = 'match' | 'lover'
-export type WorryId = 'confess' | 'work' | 'money' | 'people' | 'study' | 'gloom'
-export const flavorOf = (id: Tab) => FLAVORS.find((f) => f.id === id)!
+import type { Pairing, WorryId } from './menu'
+export * from './menu'
 
 type Card = { title: string; line: string }
 
@@ -143,6 +127,14 @@ export const BOND_TEXT: Record<Pairing, Record<Bond, Card>> = {
     lead: { title: '내가 운전대 잡는 사이', line: '데이트 계획은 내가 짤 때 술술 풀려요. 가끔은 애인이 고른 길로도 가보세요.' },
     follow: { title: '못 이기는 척 따라가는 사이', line: '애인 덕분에 새로운 걸 자꾸 해봐요. 싫은 건 웃으면서 싫다고 하면 돼요.' },
   },
+  idol: {
+    union: { title: '운명처럼 입덕한 사이', line: '성격은 다른데 이상하게 눈이 가요. 나한테 없는 걸 다 가지고 있어서 그래요.' },
+    twin: { title: '나를 보는 것 같아 더 좋은 사이', line: '웃는 포인트도 버티는 방식도 닮았어요. 그래서 힘든 날엔 괜히 같이 속상해요.' },
+    give: { title: '아낌없이 퍼주는 사이', line: '해주고 싶은 게 끝이 없어요. 마음은 다 주고 통장은 조금만 여세요.' },
+    take: { title: '보기만 해도 충전되는 사이', line: '지친 날 영상 하나면 살아나요. 비타민보다 효과가 빨라요.' },
+    lead: { title: '내가 키운 것 같은 사이', line: '자꾸 부모 마음으로 보게 돼요. 밥은 먹었는지 그만 걱정해도 괜찮아요.' },
+    follow: { title: '말 한마디면 다 하게 되는 사이', line: '최애가 하라면 없던 힘도 나요. 굿즈만은 하룻밤 자고 결정하세요.' },
+  },
 }
 /** 두 사람이 아닌 누가 봐도 맞는 말. {a}가 앞사람, {b}가 뒷사람 */
 export const BOND_NEUTRAL: Record<Bond, Card> = {
@@ -162,6 +154,10 @@ export const MATCH_DAY: Record<Pairing, Record<Relation, string>> = {
     pair: '같이 사는 상상이 잘 되는 사이예요. 쉬는 날 보내는 방식이 비슷해요.', trio: '같이 꿈꾸는 게 있을 때 더 단단해져요. 여행이든 저축이든 하나 정해보세요.', same: '습관이 닮아서 편해요. 대신 둘 다 미루는 일은 끝까지 안 해요.',
     none: '크게 부딪히는 데가 없어요. 잔잔한 대신 가끔 깜짝 데이트가 필요해요.', friction: '연락 횟수 같은 작은 걸로 다퉈요. 둘만의 규칙을 정하면 확 줄어요.', awkward: '말 안 해도 알 거라 믿다가 서운해져요. 서운한 건 그날 말하세요.', clash: '생활 방식이 정반대예요. 맞추려 하기보다 각자 시간을 두면 오래가요.',
   },
+  idol: {
+    pair: '좋은 소식이 꼭 필요한 날에 와요. 덕질 타이밍이 잘 맞아요.', trio: '같이 좋아하는 사람이 생기면 재미가 두 배예요. 덕질 친구를 만들어보세요.', same: '생활 리듬이 닮았어요. 새벽에 올라온 소식도 제일 먼저 봐요.',
+    none: '잔잔하게 오래가요. 쉬었다 돌아와도 그대로 좋아요.', friction: '가끔 취향이 안 맞는 활동도 있어요. 그럴 땐 옛날 영상으로 버티면 돼요.', awkward: '괜히 서운한 날이 있어요. 하루쯤 쉬면 다시 보고 싶어져요.', clash: '정반대라서 더 신기해요. 예상 못 한 모습에 자꾸 다시 빠져요.',
+  },
 }
 export const matchWord = (n: number) => (n >= 88 ? '국물까지 원샷' : n >= 75 ? '찰떡이에요' : n >= 62 ? '잘 어울려요' : n >= 50 ? '볼수록 정들어요' : '달라서 재밌어요')
 
@@ -179,3 +175,20 @@ const COMBOS = [
   ['조개 더블 라면'],
 ]
 export const comboOf = (a: number, b: number) => COMBOS[Math.min(a, b)][Math.abs(a - b)]
+
+/** 단톡방 라면. 제일 많은 오행으로 정하는 냄비 이름과 분위기 */
+export const POT: Card[] = [
+  { title: '파 산더미 전골', line: '하고 싶은 게 많은 방이에요. 약속은 금방 잡히는데 끝까지 가는 건 절반이에요.' },
+  { title: '매운맛 폭주 전골', line: '말이 끊기지 않는 방이에요. 잠깐 안 보면 안 읽은 메시지가 300개예요.' },
+  { title: '떡사리 듬뿍 전골', line: '든든하고 편한 방이에요. 대신 누가 정해주기 전까지 메뉴가 안 정해져요.' },
+  { title: '젓가락 전쟁 전골', line: '할 말은 하는 방이에요. 정산은 빠르고 농담은 조금 매워요.' },
+  { title: '해물 한가득 전골', line: '생각이 깊은 방이에요. 조용하다가 새벽에 갑자기 진지해져요.' },
+]
+/** 단톡방에 하나도 없는 오행 */
+export const POT_LACK = [
+  '먼저 시작하는 사람이 없어요. 약속 날짜부터 던지는 사람이 영웅이에요.',
+  '분위기를 띄울 사람이 없어요. 이모티콘이라도 자주 보내주세요.',
+  '가운데서 정리해줄 사람이 없어요. 투표 기능을 적극 활용하세요.',
+  '딱 잘라 정하는 사람이 없어요. 메뉴는 그냥 가위바위보로 하세요.',
+  '한 박자 쉬어가는 사람이 없어요. 급한 결정은 하루만 미뤄보세요.',
+]

@@ -12,15 +12,16 @@ import java.util.stream.Stream;
 import java.util.zip.GZIPOutputStream;
 
 /**
- * 한컵사주 로그 서버. 의존성 없이 JDK 17 이상에서 바로 실행한다: java Saju.java
+ * 한컵사주 서버. 의존성 없이 JDK 17 이상에서 바로 실행한다: java Saju.java
  * 앱이 보낸 익명 이용 기록을 하루에 파일 하나(events/2026-12-26.ndjson)로 쌓고, 비밀번호로 들어온 어드민에게 돌려준다.
+ * 단톡방 라면의 방(rooms/<id>.json)에는 별명과 궁합 코드만 두고, 30일 동안 새로 들어오는 사람이 없으면 지운다.
  * 계산은 어드민 화면(src/admin/metrics.ts)이 한다. IP와 생일은 저장하지 않는다.
  *
  * 환경 변수: PORT(8790) DATA(data) ORIGIN(https://nailseong.github.io)
  */
 public class Saju {
     static final int PORT = Integer.parseInt(env("PORT", "8790"));
-    static final Path DATA = Path.of(env("DATA", "data")).toAbsolutePath().normalize(), EVENTS = DATA.resolve("events");
+    static final Path DATA = Path.of(env("DATA", "data")).toAbsolutePath().normalize(), EVENTS = DATA.resolve("events"), ROOMS = DATA.resolve("rooms");
     static final Set<String> ORIGINS = Set.of(env("ORIGIN", "https://nailseong.github.io").split(","));
     static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
     static final long DAY_LIMIT = 30L << 20;   // 하루 파일이 이보다 커지면 장난으로 보고 그만 받는다
@@ -29,13 +30,15 @@ public class Saju {
 
     public static void main(String[] a) throws Exception {
         if (a.length > 0 && a[0].equals("password")) { setPassword(); return; }
-        Files.createDirectories(EVENTS);
+        Files.createDirectories(EVENTS); Files.createDirectories(ROOMS);
+        Executors.newSingleThreadScheduledExecutor(r -> { Thread t = new Thread(r); t.setDaemon(true); return t; }).scheduleWithFixedDelay(Saju::sweepRooms, 0, 6, TimeUnit.HOURS);
         loadTokens();
         // 이 맥 안에서만 열린다. 밖에서는 Tailscale Funnel의 /saju 로만 들어온다
         HttpServer s = HttpServer.create(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), PORT), 0);
         s.setExecutor(Executors.newFixedThreadPool(8));
         s.createContext("/saju/health", x -> handle(x, "GET", y -> send(y, 200, Map.of("app", "hancup-saju"))));
         s.createContext("/saju/log", x -> handle(x, "POST", Saju::log));
+        s.createContext("/saju/room", x -> handle(x, "POST", Saju::room));
         s.createContext("/saju/login", x -> handle(x, "POST", Saju::login));
         s.createContext("/saju/logout", x -> handle(x, "POST", Saju::logout));
         s.createContext("/saju/events", x -> handle(x, "GET", Saju::events));
@@ -93,6 +96,71 @@ public class Saju {
         append(out.toString());
         x.sendResponseHeaders(204, -1);
     }
+
+    /* ---------- 단톡방 라면 ---------- */
+
+    static final int ROOM_SIZE = 12, ROOM_LIMIT = 20_000;
+    static final long ROOM_LIFE = 30 * 86_400_000L;   // 새로 들어오거나 바뀐 지 30일이 지난 방은 지운다
+
+    /**
+     * {do: make|see|join|leave, id 방, k 내 열쇠, n 별명, c 궁합 코드} → {id, members: [{n, c}], me: 내 자리(-1이면 없음), k}
+     * 방에는 별명과 궁합 코드(일주, 띠, 오행 개수)만 둔다. 열쇠는 본인에게만 준다.
+     */
+    static synchronized void room(HttpExchange x) throws Exception {
+        if (!ORIGINS.contains(String.valueOf(x.getRequestHeaders().getFirst("Origin")))) { send(x, 403, Map.of("error", "origin")); return; }
+        if (tooMany(x)) { send(x, 429, Map.of("error", "slow down")); return; }
+        Map<?, ?> q = body(x);
+        String what = (String) q.get("do"), key = q.get("k") == null ? "" : id(q.get("k"));
+        boolean make = what.equals("make");
+        String id = make ? word(10) : id(q.get("id"));
+        Path f = ROOMS.resolve(id + ".json");
+        List<Object> members = new ArrayList<>();
+        if (make) {
+            try (Stream<Path> all = Files.list(ROOMS)) { if (all.count() >= ROOM_LIMIT) { send(x, 503, Map.of("error", "full")); return; } }
+        } else {
+            if (!Files.exists(f) || expired(f)) { send(x, 404, Map.of("error", "gone")); return; }
+            members.addAll((List<?>) Json.read(Files.readString(f)));
+        }
+        int me = -1;
+        for (int i = 0; i < members.size(); i++) if (!key.isEmpty() && key.equals(((Map<?, ?>) members.get(i)).get("k"))) me = i;
+        switch (what) {
+            case "see" -> { }
+            case "make", "join" -> {
+                if (me < 0 && members.size() >= ROOM_SIZE) { send(x, 409, Map.of("error", "full")); return; }
+                if (me < 0) key = word(16);
+                Map<String, Object> m = new LinkedHashMap<>();
+                m.put("k", key); m.put("n", nick((String) q.get("n"))); m.put("c", code((String) q.get("c")));
+                if (me < 0) { me = members.size(); members.add(m); } else members.set(me, m);
+                saveRoom(f, members);
+            }
+            case "leave" -> {
+                if (me >= 0) { members.remove(me); me = -1; if (members.isEmpty()) Files.delete(f); else saveRoom(f, members); }
+            }
+            default -> throw new IllegalArgumentException();
+        }
+        List<Object> shown = new ArrayList<>();
+        for (Object o : members) { Map<?, ?> m = (Map<?, ?>) o; shown.add(Map.of("n", m.get("n"), "c", m.get("c"))); }
+        x.getResponseHeaders().set("Cache-Control", "no-store");
+        send(x, 200, Map.of("id", id, "members", shown, "me", me, "k", me < 0 ? "" : key));
+    }
+
+    static void saveRoom(Path f, List<Object> members) throws IOException {
+        Path t = f.resolveSibling(f.getFileName() + ".tmp");
+        Files.writeString(t, Json.write(members));
+        Files.move(t, f, java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+    }
+    static boolean expired(Path f) throws IOException { return System.currentTimeMillis() - Files.getLastModifiedTime(f).toMillis() > ROOM_LIFE; }
+    static synchronized void sweepRooms() {
+        try (Stream<Path> all = Files.list(ROOMS)) { for (Path f : all.toList()) if (expired(f)) Files.delete(f); }
+        catch (Exception e) { System.err.println("방 정리 " + e); }
+    }
+    static String word(int n) { String abc = "abcdefghijklmnopqrstuvwxyz0123456789"; var r = new java.security.SecureRandom(); StringBuilder b = new StringBuilder(); while (b.length() < n) b.append(abc.charAt(r.nextInt(36))); return b.toString(); }
+    static String nick(String s) {
+        s = s.replaceAll("[\\p{Cntrl}\\p{Cf}]", "").trim();
+        if (s.isEmpty() || s.codePointCount(0, s.length()) > 8) throw new IllegalArgumentException();
+        return s;
+    }
+    static String code(String s) { if (!s.matches("[0-5]\\d[0-9ab][0-8]{5}")) throw new IllegalArgumentException(); return s; }
 
     static String id(Object o) { String s = (String) o; if (!s.matches("[a-z0-9]{6,24}")) throw new IllegalArgumentException(); return s; }
 
