@@ -2,7 +2,7 @@ import { StrictMode, useCallback, useEffect, useMemo, useState, type FormEvent, 
 import { createRoot } from 'react-dom/client'
 import '../fonts/fonts.css'
 import './admin.css'
-import { LOG_API, STAFF } from '../log'
+import { LOG_API, STAFF, skipMe } from '../log'
 import { analyze, clean, dayOf, dayStart, type Rate, type Report, type Row, type Step } from './metrics'
 
 const TOKEN = 'hancup.admin'
@@ -39,7 +39,8 @@ function App() {
   }, [token])
   useEffect(() => { void load(); const id = setInterval(load, 60_000); return () => clearInterval(id) }, [load])
 
-  const mark = (v: boolean) => { if (v) localStorage.setItem(STAFF, 'true'); else localStorage.removeItem(STAFF); setStaff(v) }
+  const mark = (v: boolean) => { setStaff(v); void skipMe(v).then(load) }
+  useEffect(() => { if (staff) void skipMe() }, []) // 로그인하기 전에 쌓인 이 기기의 기록도 뺀다
   const report = useMemo(() => rows && analyze(rows, period ? dayStart(dayOf(at) - period + 1) : 0, at), [rows, period, at])
 
   if (!token) return <Login onDone={(t) => { localStorage.setItem(TOKEN, t); setToken(t); mark(true) }} />
@@ -55,9 +56,22 @@ function App() {
           <button className="text" onClick={() => { void fetch(`${LOG_API}/logout`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } }).catch(() => {}); localStorage.removeItem(TOKEN); setToken(null) }}>로그아웃</button>
         </div>
       </header>
+      <SkipLink />
       {error && <p className="alert" role="alert">{error}</p>}
       {!report ? !error && <p className="quiet">불러오는 중이에요.</p> : <Dashboard r={report} at={at} />}
     </main>
+  )
+}
+
+/** 카톡 안 브라우저처럼 어드민에 로그인하기 어려운 곳에서 내 기록을 빼는 링크 */
+function SkipLink() {
+  const url = new URL(`${import.meta.env.BASE_URL}?mine=1`, location.origin).href
+  const [done, setDone] = useState(false)
+  return (
+    <p className="quiet">
+      카톡 안에서 보는 내 기록도 빼려면 이 링크를 나와의 채팅에 보내고 카톡에서 한 번 여세요. 다른 사람에게 보내면 그 사람 기록이 빠져요.{' '}
+      <button className="text" onClick={() => { void navigator.clipboard.writeText(url).then(() => setDone(true), () => prompt('이 주소를 복사하세요', url)) }}>{done ? '복사했어요' : '내 기록 빼기 링크 복사'}</button>
+    </p>
   )
 }
 
@@ -124,6 +138,13 @@ function Dashboard({ r, at }: { r: Report; at: number }) {
         <Card title="궁합 물어보기는 돌아오나" note="보낸 링크 하나하나가 어디까지 갔는지예요."><Funnel steps={r.invite} unit="개" /></Card>
         <Card title="공유한 결과가 퍼지나" note="결과를 공유한 링크 하나하나가 어디까지 갔는지예요."><Funnel steps={r.spread} unit="개" /></Card>
         <Card title="단톡방 라면은 퍼지나" note={`냄비 ${r.pots.made}개에 ${r.pots.joined}명이 들어왔어요. 제일 큰 냄비는 ${r.pots.biggest}명이에요.`}><Funnel steps={r.room} unit="개" /></Card>
+
+        <Card title="매운맛이 먹히나" note={`결과를 본 ${r.eaters.of}명 중 ${r.eaters.hit}명이 매운맛을 먹었어요.`} wide>
+          <table>
+            <thead><tr><th>맛</th><th>결과 본 횟수</th><th>공유한 횟수</th><th>공유 비율</th></tr></thead>
+            <tbody>{r.heat.map((h, i) => <tr key={i}><th scope="row">{i ? '매운맛' : '순한맛'}</th><td>{h.of}번</td><td>{h.hit}번</td><td>{h.of ? `${pct(h)}%` : '–'}</td></tr>)}</tbody>
+          </table>
+        </Card>
 
         <Card title="날짜별" wide>
           <div className="trio">

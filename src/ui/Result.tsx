@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useContext, useEffect } from 'react'
 import type { Reading } from '../birth'
 import type { Shown } from '../show'
 import type { Lens } from '../engine/cohort'
@@ -10,12 +10,12 @@ import {
 } from '../content'
 import { Cup } from './Cup'
 import type { Tab } from '../flavors'
-import { HOT_DOMINANT, HOT_ME, HOT_YEAR, hotYearScore } from '../spicy'
+import { HOT_ADVICE, HOT_DECADE, HOT_DOMINANT, HOT_LACKING, HOT_ME, HOT_NO_LACKING, HOT_YEAR, hotBalance, hotMeet, hotScoreWord } from '../spicy'
 import { shareHotMe, shareHotYear, shareMe, shareYear, type ShareCard } from '../share'
 import { Compare, selfOf } from './Compare'
 import { YearScores } from './Graphs'
 import { Radar } from './Radar'
-import { Spicy } from './Spicy'
+import { Hot } from './heat'
 
 export const SHARE = '지금 본 결과 공유하기'
 /** 공유 버튼에 넘기는 것. hash는 링크에 실을 값인데, 혼자 보는 결과는 Page가 채운다. viewer면 남의 결과를 보는 중이라 공유 대신 '나도 먹어보기'가 나온다 */
@@ -34,25 +34,26 @@ export const DoDont = ({ yes, no }: { yes: string; no: string }) => (
 
 export function Me({ r, onShare }: Props) {
   const { chart, traits } = r
+  const hot = useContext(Hot)
   const text = STEM_TEXT[traits.me]
   const lack = traits.lacking[0]
-  useShare(onShare, shareMe(traits.me, traits.strong))
-  const advice = ADVICE[traits.me][+traits.strong]
+  useShare(onShare, hot ? shareHotMe(traits.me) : shareMe(traits.me, traits.strong))
+  const advice = hot ? HOT_ADVICE[traits.me] : ADVICE[traits.me][+traits.strong]
   const pillars: [string, Pillar | null][] = [['시', chart.hour], ['일', chart.day], ['월', chart.month], ['연', chart.year]]
   return (
     <>
       <section className="intro">
         <Cup stem={traits.me} size={176} steam label={`${text.topping} 컵`} />
-        <h1>{text.title[+traits.strong]}</h1>
+        <h1>{hot ? HOT_ME[traits.me].title : text.title[+traits.strong]}</h1>
         <p>{STEMS[traits.me]}{'목화토금수'[stemElement(traits.me)]} · {text.image}</p>
       </section>
 
       <section className="card lines">
-        <h2>기본 맛</h2><p>{text.trait}</p>
+        <h2>기본 맛</h2><p>{hot ? HOT_ME[traits.me].line : text.trait}</p>
         <h2>진한 맛 <b className={`tag el-${ELEMENTS[traits.dominant].key}`}>{ELEMENTS[traits.dominant].name} {traits.counts[traits.dominant]}</b></h2>
-        <p>{DOMINANT_TEXT[traits.dominant]}</p>
+        <p>{(hot ? HOT_DOMINANT : DOMINANT_TEXT)[traits.dominant]}</p>
         <h2>빠진 맛 {lack !== undefined && <b className={`tag el-${ELEMENTS[lack].key}`}>{ELEMENTS[lack].name} 0</b>}</h2>
-        <p>{lack === undefined ? NO_LACKING : LACKING_TEXT[lack]}</p>
+        <p>{lack === undefined ? (hot ? HOT_NO_LACKING : NO_LACKING) : (hot ? HOT_LACKING : LACKING_TEXT)[lack]}</p>
       </section>
 
       <DoDont yes={advice.do} no={advice.dont} />
@@ -88,12 +89,12 @@ export function Me({ r, onShare }: Props) {
       <Compare tab="me" guest={!!r.guest} self={selfOf(r)} topic={{
         type: 'share', size: 5, mine: traits.dominant, key: (_, t) => t.dominant, what: `${josa(ELEMENTS[traits.dominant].name, '이/가')} 제일 많아요`, names: ELEMENTS.map((e) => e.name),
       }} />
-      <Spicy tab="me" start={r.guest?.hot} hot={HOT_ME[traits.me]} more={HOT_DOMINANT[traits.dominant]} card={shareHotMe(traits.me)} onShare={onShare} />
     </>
   )
 }
 
 function DecadeCard({ r }: { r: Reading }) {
+  const hot = useContext(Hot)
   if (!r.daeun) {
     return <a className="card hint" href="#input/me">성별을 넣으면 지금의 10년(대운)도 볼 수 있어요 <b>넣기</b></a>
   }
@@ -114,7 +115,7 @@ function DecadeCard({ r }: { r: Reading }) {
   return (
     <section className="card lines">
       <h2>지금의 10년 <b className="tag">{now.from}~{now.to}</b></h2>
-      <p>{DECADE_TEXT[god >> 1][+r.traits.strong]}</p>
+      <p>{hot ? HOT_DECADE[god >> 1] : DECADE_TEXT[god >> 1][+r.traits.strong]}</p>
       <p className="note">{name(now.pillar)} 대운의 {late ? '뒤' : '앞'} 5년이에요.{next && ` ${next.from}년에 ${name(next.pillar)} 대운으로 바뀌어요.`}</p>
     </section>
   )
@@ -123,28 +124,29 @@ function DecadeCard({ r }: { r: Reading }) {
 export function Year({ r, onShare }: Props) {
   const { fortune: f, traits, say } = r
   const yp = yearPillar(r.year)
-  const text = YEAR_TEXT[f.god][+traits.strong], hot = HOT_YEAR[f.god >> 1][+traits.strong]
+  const hot = useContext(Hot)
+  const text = hot ? HOT_YEAR[f.god >> 1][+traits.strong] : YEAR_TEXT[f.god][+traits.strong]
   const { chart, birthYear } = r
   const theirs = (t: string) => (r.guest ? t.replace('내 사주', '사주').replace('나와 가장', '본인과 가장') : t)
   const common: Record<Lens, string> = {
     age: birthYear === null ? '' : AGE_TEXT[(((birthYear - 4) % 10) + 10) % 10 >> 1],
     animal: [ANIMAL_YEAR_TEXT[relationOf(chart.year.b, yp.b)], SAMJAE_TEXT[samjaeOf(chart.year.b, r.year)]].join(' ').trim(),
     hour: chart.hour ? HOUR_TEXT[chart.hour.b] : '',
-    nature: STEM_TEXT[traits.me].trait,
+    nature: hot ? HOT_ME[traits.me].line : STEM_TEXT[traits.me].trait,
   }
-  useShare(onShare, shareYear(r.year, f.god, traits.strong))
+  useShare(onShare, hot ? shareHotYear(r.year, f.god >> 1, traits.strong) : shareYear(r.year, f.god, traits.strong))
   return (
     <>
       <section className="intro">
         <p>{r.year} {STEMS[yp.s]}{BRANCHES[yp.b]}년 · {YEAR_COLORS[stemElement(yp.s)]} {ANIMALS[yp.b]}의 해</p>
         <div className="score"><strong>{f.score}</strong><span>점</span></div>
-        <p className="word">{scoreWord(f.score)}</p>
+        <p className="word">{(hot ? hotScoreWord : scoreWord)(f.score)}</p>
         <h1>{text.title}</h1>
       </section>
       <section className="card lines">
         <h2>큰 흐름</h2><p>{say(text.line)}</p>
-        <h2>기운</h2><p>{theirs(balanceText(f.balance))}</p>
-        <h2>변화</h2><p>{theirs(say(meetText(f.meet)))}</p>
+        <h2>기운</h2><p>{hot ? hotBalance(f.balance) : theirs(balanceText(f.balance))}</p>
+        <h2>변화</h2><p>{say(hot ? hotMeet(f.meet) : theirs(meetText(f.meet)))}</p>
       </section>
       {!r.guest && <section className="card peek">
         <p className="peek-title">해마다 이렇게 흘러요</p>
@@ -155,7 +157,6 @@ export function Year({ r, onShare }: Props) {
         type: 'rank', mark: { name: r.guest ? '친구' : '나', value: f.score }, score: (c, t) => fortuneOf(c, t, r.year).score,
         title: (name, rank) => `${name} 중 ${rank}번째로 잘 풀려요`, axis: ['쉬어가는 해', '잘 풀리는 해'], more: (lens) => say(common[lens]),
       }} />
-      <Spicy tab="year" start={r.guest?.hot} hot={{ ...hot, line: say(hot.line) }} more={hotYearScore(f.score)} card={shareHotYear(r.year, f.god >> 1, traits.strong)} onShare={onShare} />
     </>
   )
 }

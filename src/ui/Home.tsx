@@ -4,7 +4,8 @@ import { DEFAULT_PLACE, KOREA, WORLD } from '../engine/calendar'
 import { ambiguityOf, isKorea } from '../engine/saju'
 import { FLAVORS, type Tab } from '../menu'
 import { track } from '../log'
-import { Cup } from './Cup'
+import { Chili, Cup } from './Cup'
+import { isHot, saveHot } from './heat'
 
 const digits = (s: string, n: number) => s.replace(/\D/g, '').slice(0, n)
 
@@ -132,13 +133,18 @@ export function Menu({ saved, year, onPick, onForget }: {
   onForget: () => void
 }) {
   useEffect(() => track('menu', {}), [])
+  const [hot, setHot] = useState(isHot)
+  const turn = () => { track('heat', { on: !hot, at: 'home' }); saveHot(!hot); setHot(!hot) }
   const birthday = saved && `${saved.date.slice(0, 4)}.${saved.date.slice(4, 6)}.${saved.date.slice(6)}`
   return (
-    <div className="page home">
+    <div className={`page home${hot ? ' hot' : ''}`}>
       <header className="top"><span className="logo">한컵사주</span></header>
       <main>
-        <h1 className="ask-flavor">오늘은 무슨 맛?</h1>
+        <h1 className="ask-flavor">{hot ? '오늘은 맵게 갈게요' : '오늘은 무슨 맛?'}</h1>
         <p className="lead">{birthday ? <>{birthday} {saved.lunar ? '음력' : ''} <a href="#input">생일 바꾸기</a></> : '고르고, 생일 넣고, 물 부으면 끝.'}</p>
+        <button className={`heat ${hot ? 'on' : ''}`} role="switch" aria-checked={hot} onClick={turn}>
+          <Chili /><span>매운맛<small>{hot ? '봐주는 거 없어요' : '켜면 돌려 말하지 않아요'}</small></span><i />
+        </button>
         {GROUPS.map((group) => {
           const list = FLAVORS.filter((f) => f.group === group)
           return (

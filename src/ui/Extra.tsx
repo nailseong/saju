@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useContext, useEffect, useState } from 'react'
 import { EMPTY, parseBirth, readSaju, type BirthInput, type Reading } from '../birth'
 import { ELEMENTS, STEM_TEXT, josa } from '../content'
+import { todayInSeoul } from '../engine/calendar'
 import { relationOf } from '../engine/fortune'
 import { decodePerson, encodePerson, matchOf, type Person } from '../engine/match'
 import { branchElement, stemElement, tenGodOfBranch, yearPillar, type Traits } from '../engine/saju'
@@ -10,14 +11,14 @@ import {
 } from '../flavors'
 import { track, useResultLog, type EventProps } from '../log'
 import { levelOf } from '../show'
-import { HOT_BOND, HOT_LOVE, HOT_WORRY, hotMatchScore } from '../spicy'
+import { ADULT_BOND, ADULT_LOVE, HOT_BOND, HOT_DAY, HOT_LOVE, HOT_LOVE_STAR, HOT_LOVE_TIP, HOT_LOVE_YEAR, HOT_WORK, HOT_WORK_PLACE, HOT_WORK_TIP, HOT_WORRY, hotMatchScore, hotMatchWord } from '../spicy'
 import { shareAsk, shareHotLove, shareHotWorry, shareLove, shareMatch, shareWorry } from '../share'
 import { Compare, selfOf } from './Compare'
 import { Cup } from './Cup'
 import { PairElements, PowerYears } from './Graphs'
 import { BirthForm } from './Home'
 import { DoDont, SHARE, useShare, type Props } from './Result'
-import { Spicy } from './Spicy'
+import { Hot, isAdult } from './heat'
 
 /** 올해 들어오는 기운 묶음: 0 비겁 1 식상 2 재성 3 관성 4 인성 */
 function yearGroups(r: Reading, year = r.year): number[] {
@@ -30,14 +31,19 @@ const commonest = (styles: { title: string }[], mine: number) => (share: number[
   return top === mine ? '그중에서는 이 스타일이 제일 흔해요.' : `제일 흔한 건 "${styles[top].title}" (${Math.round(share[top])}명)`
 }
 
+/** 성인이 확인된 본인에게만 나오는 한마디 */
+const Adult = ({ line }: { line: string }) => <p className="adult"><b>19</b>{line}</p>
+const adultOf = (birthYear: number | null) => isAdult(birthYear, todayInSeoul().y)
+
 export function Love({ r, onShare }: Props) {
   const { chart, traits, gender, say } = r
   const god = tenGodOfBranch(traits.me, chart.day.b)
-  const style = LOVE_STYLE[god]
-  const tip = LOVE_TIP[stemElement(traits.me)]
+  const hot = useContext(Hot)
+  const styles = hot ? HOT_LOVE : LOVE_STYLE, style = styles[god]
+  const tip = (hot ? HOT_LOVE_TIP : LOVE_TIP)[stemElement(traits.me)]
   // 전통 이론에서 인연으로 보는 기운: 여자는 관성, 남자는 재성
   const star = gender !== '' && yearGroups(r).includes(gender === 'f' ? 3 : 2)
-  useShare(onShare, shareLove(god))
+  useShare(onShare, (hot ? shareHotLove : shareLove)(god))
   return (
     <>
       <section className="intro">
@@ -45,15 +51,15 @@ export function Love({ r, onShare }: Props) {
         <h1>{style.title}</h1>
       </section>
       <section className="card lines">
-        <h2>{r.guest ? '연애할 때' : '연애할 때 나'}</h2><p>{LOVE_ME[traits.me]} {style.line}</p>
+        <h2>{r.guest ? '연애할 때' : '연애할 때 나'}</h2><p>{!hot && LOVE_ME[traits.me]} {style.line}</p>
+        {hot && !r.guest && adultOf(r.birthYear) && <Adult line={ADULT_LOVE[god]} />}
         <h2>{r.year}년에는</h2>
-        <p>{say(LOVE_YEAR[relationOf(chart.day.b, yearPillar(r.year).b)])}{star && ` ${LOVE_STAR}`}</p>
+        <p>{say((hot ? HOT_LOVE_YEAR : LOVE_YEAR)[relationOf(chart.day.b, yearPillar(r.year).b)])}{star && ` ${hot ? HOT_LOVE_STAR : LOVE_STAR}`}</p>
       </section>
       <DoDont yes={tip.do} no={tip.dont} />
       <Compare tab="love" guest={!!r.guest} self={selfOf(r)} topic={{
-        type: 'share', size: 10, mine: god, key: (c) => tenGodOfBranch(c.day.s, c.day.b), what: '이런 연애를 해요', more: commonest(LOVE_STYLE, god),
+        type: 'share', size: 10, mine: god, key: (c) => tenGodOfBranch(c.day.s, c.day.b), what: '이런 연애를 해요', more: commonest(styles, god),
       }} />
-      <Spicy tab="love" start={r.guest?.hot} hot={HOT_LOVE[god]} card={shareHotLove(god)} onShare={onShare} />
     </>
   )
 }
@@ -63,11 +69,13 @@ export function Worry({ r, tab, onShare }: Props) {
   const { chart, traits } = r
   const w = WORRIES[id]
   const now = yearGroups(r).includes(w.group) ? 1 : 0
-  const answer = w.now[now]
+  const hot = useContext(Hot), h = HOT_WORRY[id]
+  const answer = hot ? { title: h.title[now], line: h.year[now] } : w.now[now]
   const level = levelOf(traits, w.group)
   const job = id === 'work' ? tenGodOfBranch(traits.me, chart.month.b) : null
-  const jobYear = WORK_YEAR[yearGroups(r)[0]][+traits.strong]
-  useShare(onShare, shareWorry(id, now))
+  const jobYear = hot ? HOT_WORK_TIP[yearGroups(r)[0]] : WORK_YEAR[yearGroups(r)[0]][+traits.strong]
+  const jobs = hot ? HOT_WORK : WORK_STYLE
+  useShare(onShare, (hot ? shareHotWorry : shareWorry)(id, now))
   return (
     <>
       <section className="intro">
@@ -77,16 +85,15 @@ export function Worry({ r, tab, onShare }: Props) {
       </section>
       <section className="card lines">
         {job === null
-          ? <><h2>{r.guest ? '사주로 보면' : '내 사주로 보면'}</h2><p>{w.me[level]}</p></>
-          : <><h2>{r.guest ? '일할 때' : '일할 때 나'}</h2><p><b>{WORK_STYLE[job].title}</b><br />{WORK_STYLE[job].line}</p><h2>맞는 자리</h2><p>{WORK_PLACE[traits.dominant]}</p></>}
+          ? <><h2>{r.guest ? '사주로 보면' : '내 사주로 보면'}</h2><p>{(hot ? h.line : w.me)[level]}</p></>
+          : <><h2>{r.guest ? '일할 때' : '일할 때 나'}</h2><p><b>{jobs[job].title}</b><br />{jobs[job].line}{hot && ` ${h.line[level]}`}</p><h2>맞는 자리</h2><p>{(hot ? HOT_WORK_PLACE : WORK_PLACE)[traits.dominant]}</p></>}
         <h2>{r.year}년에는</h2><p>{r.say(answer.line)}</p>
         <PowerYears power={w.power} data={Array.from({ length: 10 }, (_, k) => ({ year: r.year + k, n: yearGroups(r, r.year + k).filter((g) => g === w.group).length }))} />
       </section>
       {job !== null && <DoDont yes={jobYear.do} no={jobYear.dont} />}
       <Compare tab={id} guest={!!r.guest} self={selfOf(r)} topic={job !== null
-        ? { type: 'share', size: 10, mine: job, key: (c) => tenGodOfBranch(c.day.s, c.month.b), what: '이런 식으로 일해요', more: commonest(WORK_STYLE, job) }
+        ? { type: 'share', size: 10, mine: job, key: (c) => tenGodOfBranch(c.day.s, c.month.b), what: '이런 식으로 일해요', more: commonest(jobs, job) }
         : { type: 'share', size: 3, mine: level, key: (_, t) => levelOf(t, w.group), what: `${w.power} 기운이 ${LEVELS[level]}`, names: ['없음', '적당', '많음'] }} />
-      <Spicy tab={id} start={r.guest?.hot} hot={{ title: HOT_WORRY[id].title[now], line: HOT_WORRY[id].line[level] }} card={shareHotWorry(id, now)} onShare={onShare} />
     </>
   )
 }
@@ -104,7 +111,7 @@ export function MatchView({ kind, r, arg, onShare }: { kind: Pairing; r: Reading
   const [name, setName] = useState('')
   const [first, second] = arg.split('.').map(decodePerson)
   const mine = r && encodePerson(r)
-  let me: Person | null = r, you: Person | null = null
+  let me: Person | null = r, you: Person | null = null, theirYear: number | null = null
   let outsider = false // 결과 링크를 연 사람이 둘 중 누구인지 모를 때
   if (first && second) {
     ;[me, you] = kind !== 'idol' && mine === encodePerson(second) ? [second, first] : [first, second]
@@ -113,10 +120,10 @@ export function MatchView({ kind, r, arg, onShare }: { kind: Pairing; r: Reading
   else if (first && kind !== 'idol' && mine !== encodePerson(first)) you = first
   else if (typed) {
     const p = parseBirth(typed)
-    you = p.ok ? readSaju(p.solar, p.time, undefined, typed) : null
+    if (p.ok) { const them = readSaju(p.solar, p.time, undefined, typed); you = them; theirYear = them.birthYear }
   }
   const by = second ? 'reply' : you && !typed ? 'invited' : 'typed'
-  if (me && you) return <Pair name={typed && kind === 'idol' ? name : ''} outsider={outsider} by={by} kind={kind} me={me} you={you} r={mine === encodePerson(me) ? r : null} onShare={onShare} onAgain={() => { setTyped(null); location.hash = kind; scrollTo(0, 0) }} />
+  if (me && you) return <Pair theirYear={theirYear} name={typed && kind === 'idol' ? name : ''} outsider={outsider} by={by} kind={kind} me={me} you={you} r={mine === encodePerson(me) ? r : null} onShare={onShare} onAgain={() => { setTyped(null); location.hash = kind; scrollTo(0, 0) }} />
   const onType = (v: BirthInput) => { setTyped(v); scrollTo(0, 0) }
   if (kind === 'idol') return r && <AskIdol name={name} onName={setName} onShare={onShare} onType={onType} />
   return r && <Ask kind={kind} r={r} onShare={onShare} onType={onType} />
@@ -161,16 +168,18 @@ function Ask({ kind, r, onShare, onType }: { kind: 'match' | 'lover'; r: Reading
   )
 }
 
-function Pair({ name, outsider, by, kind, me, you, r, onShare, onAgain }: { name: string; outsider: boolean; by: EventProps['result']['by']; kind: Pairing; me: Person; you: Person; r: Reading | null; onShare: Props['onShare']; onAgain: () => void }) {
+function Pair({ theirYear, name, outsider, by, kind, me, you, r, onShare, onAgain }: { theirYear: number | null; name: string; outsider: boolean; by: EventProps['result']['by']; kind: Pairing; me: Person; you: Person; r: Reading | null; onShare: Props['onShare']; onAgain: () => void }) {
   const who = name.trim() || WHO[kind], couple = kind === 'lover', idol = kind === 'idol'
   const m = matchOf(me, you, couple)
-  useResultLog(kind, by)
+  useResultLog(kind, by, useContext(Hot))
   const a = me.traits.me, b = you.traits.me
   const [ta, tb] = [STEM_TEXT[a].topping, STEM_TEXT[b].topping]
   const [na, nb] = outsider && idol ? [ta, who] : outsider ? (a === b ? [`앞 ${ta}`, `뒤 ${tb}`] : [ta, tb]) : ['나', who]
   const fit = (t: string) => t.replaceAll('{a}', na).replaceAll('{b}', nb)
-  const text = outsider ? { title: fit(BOND_NEUTRAL[m.bond].title), line: fit(BOND_NEUTRAL[m.bond].line) } : BOND_TEXT[kind][m.bond]
-  const hot = HOT_BOND[outsider ? 'neutral' : kind][m.bond]
+  const hot = useContext(Hot)
+  const bond = hot ? HOT_BOND[outsider ? 'neutral' : kind][m.bond] : (outsider ? BOND_NEUTRAL : BOND_TEXT[kind])[m.bond]
+  const text = { title: fit(bond.title), line: fit(bond.line) }
+  const adults = couple && by === 'typed' && !!r && adultOf(r.birthYear) && adultOf(theirYear)
   const link = `${encodePerson(me)}.${encodePerson(you)}`
   useShare(onShare, shareMatch(kind, a, b), SHARE, link, outsider)
   const el = (e: number) => josa(ELEMENTS[e].name, '이/가')
@@ -192,12 +201,13 @@ function Pair({ name, outsider, by, kind, me, you, r, onShare, onAgain }: { name
         <Cup pair={[a, b]} size={160} steam />
         <p>둘이 합치면</p>
         <h1>{comboOf(a, b)}</h1>
-        <p className="combo-score"><strong>{m.score}점</strong> {matchWord(m.score)}</p>
+        <p className="combo-score"><strong>{m.score}점</strong> {(hot ? hotMatchWord : matchWord)(m.score)}</p>
       </section>
       <section className="card lines">
         <h2>{text.title}</h2><p>{text.line}</p>
-        <h2>{idol ? '덕질하면' : '같이 지내면'}</h2><p>{MATCH_DAY[kind][m.day]}</p>
-        <h2>채워주는 것</h2><p>{fill}</p>
+        {hot && adults && <Adult line={ADULT_BOND[m.bond]} />}
+        <h2>{idol ? '덕질하면' : '같이 지내면'}</h2><p>{hot ? HOT_DAY[idol ? 'idol' : 'pair'][m.day] : MATCH_DAY[kind][m.day]}</p>
+        <h2>채워주는 것</h2><p>{fill}{hot && ` ${hotMatchScore(m.score, idol)}`}</p>
         <PairElements names={[na, nb]} counts={[me.traits.counts, you.traits.counts]} />
       </section>
       <Compare tab={kind} id={kind + link + who} self={self} topic={{
@@ -209,7 +219,6 @@ function Pair({ name, outsider, by, kind, me, you, r, onShare, onAgain }: { name
           : outsider ? `${josa(na, '이랑/랑')} ${peers}의 궁합을 보면\n${josa(nb, '이/가')} ${rank}등이에요`
           : `나랑 ${peers}의 궁합을 보면\n${couple ? '내 애인이' : '이 친구가'} ${rank}등이에요`,
       }} />
-      <Spicy key={link} tab={kind} hot={{ title: fit(hot.title), line: fit(hot.line) }} more={hotMatchScore(m.score, idol)} />
       {!outsider && <button className="secondary" onClick={onAgain}>{idol ? '다른 최애랑 보기' : couple ? '다시 물어보기' : '다른 친구랑 보기'}</button>}
     </>
   )

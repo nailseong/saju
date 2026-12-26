@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useCallback, useContext, useEffect, useMemo, useState, type FormEvent } from 'react'
 import type { Reading } from '../birth'
 import { ELEMENTS, STEM_TEXT, josa } from '../content'
 import { decodePerson, encodePerson, matchOf, type Person } from '../engine/match'
@@ -7,11 +7,11 @@ import { POT, POT_LACK, comboOf, matchWord } from '../flavors'
 import { track, useResultLog } from '../log'
 import { NICK, ROOM_SIZE, RoomError, forget, joinRoom, leaveRoom, myNick, myRooms, seeRoom, type RoomState } from '../room'
 import { shareRoom } from '../share'
-import { HOT_POT, hotMatchScore } from '../spicy'
+import { HOT_POT, HOT_POT_LACK, hotMatchScore, hotMatchWord } from '../spicy'
 import { Histogram, useSeen } from './Compare'
 import { Cup, Pot } from './Cup'
 import { useShare, type Props } from './Result'
-import { Spicy } from './Spicy'
+import { Hot } from './heat'
 
 type Share = Props['onShare']
 type In = { name: string; person: Person }
@@ -172,9 +172,10 @@ function Boiled({ id, people, me, onShare }: { id: string; people: In[]; me: num
     const mine = people.map((p, i) => ({ i, score: matchOf(people[me].person, p.person).score })).filter((x) => x.i !== me).sort((a, b) => b.score - a.score)
     return { room, mine, rank: rankRoom(people.length, room.score) }
   }, [key, me])
-  useResultLog('room', 'self')
+  useResultLog('room', 'self', useContext(Hot))
   useShare(onShare, shareRoom(room.dominant), '단톡방에 초대하기', id)
-  const box = useSeen('room')
+  const box = useSeen('room'), hot = useContext(Hot)
+  const pot = (hot ? HOT_POT : POT)[room.dominant]
   const stem = (i: number) => people[i].person.traits.me
   const top = Math.max(...room.counts)
   const two = ({ a, b, score }: typeof room.best) => (
@@ -189,13 +190,13 @@ function Boiled({ id, people, me, onShare }: { id: string; people: In[]; me: num
       <section className="intro">
         <Pot stems={people.map((_, i) => stem(i))} />
         <p>{people.length}명이 끓인</p>
-        <h1>{POT[room.dominant].title}</h1>
-        <p className="combo-score"><strong>{room.score}점</strong> {matchWord(room.score)}</p>
+        <h1>{pot.title}</h1>
+        <p className="combo-score"><strong>{room.score}점</strong> {(hot ? hotMatchWord : matchWord)(room.score)}</p>
       </section>
 
       <section className="card lines">
-        <h2>우리 방 분위기</h2><p>{POT[room.dominant].line}</p>
-        {room.lacking.length > 0 && <><h2>빠진 재료 <b className={`tag el-${ELEMENTS[room.lacking[0]].key}`}>{ELEMENTS[room.lacking[0]].name} 0</b></h2><p>{POT_LACK[room.lacking[0]]}</p></>}
+        <h2>우리 방 분위기</h2><p>{pot.line}{hot && ` ${hotMatchScore(room.score, false)}`}</p>
+        {room.lacking.length > 0 && <><h2>빠진 재료 <b className={`tag el-${ELEMENTS[room.lacking[0]].key}`}>{ELEMENTS[room.lacking[0]].name} 0</b></h2><p>{(hot ? HOT_POT_LACK : POT_LACK)[room.lacking[0]]}</p></>}
         <div className="broth" role="img" aria-label={ELEMENTS.map((e, i) => `${e.name} ${room.counts[i]}`).join(', ')}>
           {ELEMENTS.map((e, i) => <div key={e.key} className={`el-${e.key}`}><span>{e.name}</span><i><u style={{ width: `${(room.counts[i] / top) * 100}%` }} /></i><b>{room.counts[i]}</b></div>)}
         </div>
@@ -204,9 +205,9 @@ function Boiled({ id, people, me, onShare }: { id: string; people: In[]; me: num
       {people.length > 2 && (
         <section className="card lines">
           <h2>제일 잘 맞는 둘</h2>{two(room.best)}
-          <h2>달라서 재밌는 둘</h2>{two(room.worst)}
+          <h2>{hot ? '붙여놓으면 안 되는 둘' : '달라서 재밌는 둘'}</h2>{two(room.worst)}
           <h2>두루두루 잘 맞는 사람</h2>
-          <p><b className="nick">{people[room.center].name}</b> · {josa(STEM_TEXT[stem(room.center)].topping, '이/가')} 들어가면 누구랑 있어도 국물이 부드러워져요.</p>
+          <p><b className="nick">{people[room.center].name}</b> · {josa(STEM_TEXT[stem(room.center)].topping, '이/가')} {hot ? '빠지면 이 방은 일주일 안에 터져요.' : '들어가면 누구랑 있어도 국물이 부드러워져요.'}</p>
         </section>
       )}
 
@@ -227,8 +228,6 @@ function Boiled({ id, people, me, onShare }: { id: string; people: In[]; me: num
         <h2>{people.length}명 단톡방 100개 중{'\n'}{rank.rank}번째로 잘 맞아요</h2>
         <Histogram bins={rank.bins} at={rank.at} mark={{ name: '우리', value: room.score }} axis={['덜 맞는 방', '잘 맞는 방']} />
       </section>
-      <Spicy tab="room" hot={HOT_POT[room.dominant]}
-        more={people.length > 2 ? `${josa(people[room.worst.a].name, '이랑/랑')} ${josa(people[room.worst.b].name, '은/는')} 둘만 남으면 휴대폰만 봐요.` : hotMatchScore(room.score, false)} />
     </>
   )
 }

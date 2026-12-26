@@ -223,12 +223,20 @@ h1, h2, h3, .logo, .primary { font-family: var(--display); font-weight: 400; }
 .guest { text-align: center; font-weight: 700; font-size: 14px; padding: 8px 14px; border-radius: 14px; background: color-mix(in srgb, var(--paper) 60%, transparent); justify-self: center; }
 
 /* 매운맛 */
-.spicy-open { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 66px; border-radius: 20px; background: var(--ink); color: var(--paper); font-family: var(--display); font-size: 20px; line-height: 1.25; text-align: left; }
-.spicy-open small { display: block; font: 500 13px/1.4 'Pretendard Variable', sans-serif; }
-.spicy { background: #7a1710; color: #fff6ea; outline: none; }
-.spicy-tag { display: flex; align-items: center; gap: 4px; margin-left: -6px; font-family: var(--display); color: #ffd95a; }
-.spicy h2 { font-size: 24px; line-height: 1.3; margin: 2px 0 10px; text-wrap: balance; }
-.spicy p + p { margin-top: 10px; font-weight: 600; }
+.page.hot { --tint: #ff8f6b; --page: #ff8f6b; }
+.heat { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 62px; padding: 8px 18px 8px 12px; border-radius: 20px; background: color-mix(in srgb, var(--paper) 60%, transparent); font-family: var(--display); font-size: 19px; line-height: 1.25; text-align: left; }
+.heat.on, .result .heat { background: var(--ink); color: var(--paper); }
+.result .heat { justify-content: center; }
+.heat small { display: block; font: 500 13px/1.4 'Pretendard Variable', sans-serif; }
+.heat i { margin-left: auto; width: 52px; height: 30px; padding: 3px; border-radius: 15px; background: #8a7468; transition: background .15s; }
+.heat i::before { content: ''; display: block; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.heat.on i { background: var(--red); }
+.heat.on i::before { transform: translateX(22px); }
+.home .heat { margin-bottom: 18px; }
+.hot-tag { display: inline-flex; align-items: center; vertical-align: middle; margin-left: 4px; font-size: 14px; }
+.hot-tag svg { width: 24px; height: 24px; }
+.lines .adult { margin-top: 10px; }
+.adult b { display: inline-grid; place-items: center; width: 24px; height: 24px; margin-right: 6px; border-radius: 50%; background: var(--red); color: #fff; font-size: 12px; }
 
 /* 단톡방 라면 */
 .pot { max-width: 100%; height: auto; }

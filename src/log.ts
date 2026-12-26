@@ -17,14 +17,14 @@ export type EventProps = {
   form_error: { field: string }
   submit: { tab: Tab; timed: boolean; gender: boolean; lunar: boolean }
   ask_view: { tab: Tab }
-  result: { tab: Tab; by: 'self' | 'typed' | 'invited' | 'reply' }
+  result: { tab: Tab; by: 'self' | 'typed' | 'invited' | 'reply'; hot: boolean }
   leave: { tab: Tab; sec: number; depth: number }
   compare_view: { tab: Tab }
   compare_lens: { tab: Tab; lens: string }
-  share_tap: { tab: Tab; kind: ShareKind; ref: string; how: 'sheet' | 'copy' }
-  share_done: { tab: Tab; kind: ShareKind; ref: string; how: 'sheet' | 'copy' }
+  share_tap: { tab: Tab; kind: ShareKind; ref: string; hot: boolean; how: 'sheet' | 'copy' }
+  share_done: { tab: Tab; kind: ShareKind; ref: string; hot: boolean; how: 'sheet' | 'copy' }
   room_join: { made: boolean; size: number } // 방을 만들거나 들어감. size는 나를 넣은 인원
-  spicy: { tab: Tab }
+  heat: { on: boolean; at: 'home' | 'result' } // 매운맛 켜고 끔
   try: { tab: Tab } // 남의 결과를 보고 '나도 먹어보기'를 누름
   again: { tab: Tab }
   error: { msg: string }
@@ -72,8 +72,31 @@ async function flush() {
   } catch { /* 다음 기록 때 다시 보낸다 */ } finally { sending = false }
 }
 
+const MINE = 'hancup.mine'
+/**
+ * 만든 사람의 브라우저로 표시한다. 앞으로는 기록하지 않고, 이미 쌓인 기록은 어드민이 빼도록 방문 번호를 알린다.
+ * 카톡 안과 사파리는 저장 공간이 따로라 각각 한 번씩 해야 한다. 어드민 로그인이나 ?mine=1 주소로 부른다
+ */
+export async function skipMe(mine = true) {
+  if (mine) write(localStorage, STAFF, true); else localStorage.removeItem(STAFF)
+  on = false; queue = []
+  localStorage.removeItem(QUEUE)
+  const id = read(localStorage, UID, '')
+  if (!id || !LOG_API || read(localStorage, MINE, false) === mine) return true
+  try {
+    const res = await fetch(`${LOG_API}/log`, { method: 'POST', body: JSON.stringify({ u: id, e: [{ i: newId(10), s: newId(10), t: Date.now(), e: 'mine', p: { on: mine } }] }) })
+    if (res.ok) write(localStorage, MINE, mine)
+    return res.ok
+  } catch { return false }
+}
+
 /** 화면을 그리기 전에 한 번. 공유 링크의 꼬리표(-xxxxxxxx)를 떼어내고 방문을 기록한다 */
 export function startLog() {
+  if (/[?&]mine=1/.test(location.search)) {
+    history.replaceState(null, '', location.pathname)
+    void skipMe().then((ok) => alert(ok ? '이 브라우저는 이제 기록에서 빠져요. 지난 기록도 어드민에서 빠졌어요.' : '앞으로는 기록하지 않아요. 지난 기록은 못 뺐으니 인터넷을 확인하고 링크를 한 번 더 열어주세요.'))
+    return
+  }
   const m = /^(#[a-z]+)(?:\/([^-]*))?-([a-z0-9]{8})$/.exec(location.hash)
   if (m) history.replaceState(null, '', m[2] ? `${m[1]}/${m[2]}` : m[1])
   on = !!LOG_API && !navigator.webdriver && !read(localStorage, STAFF, null)
@@ -107,9 +130,9 @@ export function startLog() {
 }
 
 /** 결과 화면 하나를 본 것, 머문 시간(초), 내려본 깊이(%) */
-export function useResultLog(tab: Tab, by: EventProps['result']['by']) {
+export function useResultLog(tab: Tab, by: EventProps['result']['by'], hot: boolean) {
   useEffect(() => {
-    track('result', { tab, by })
+    track('result', { tab, by, hot })
     let since = Date.now(), depth = 0
     const see = () => { depth = Math.max(depth, Math.min(100, Math.round(((scrollY + innerHeight) / document.documentElement.scrollHeight) * 100))) }
     const stop = () => {
@@ -122,5 +145,5 @@ export function useResultLog(tab: Tab, by: EventProps['result']['by']) {
     addEventListener('scroll', see, { passive: true })
     document.addEventListener('visibilitychange', flip)
     return () => { clearTimeout(first); removeEventListener('scroll', see); document.removeEventListener('visibilitychange', flip); stop() }
-  }, [tab, by])
+  }, [tab, by, hot])
 }

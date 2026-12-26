@@ -4,7 +4,7 @@ import { newId, track, type ShareKind } from '../log'
 import type { ShareCard } from '../share'
 
 /** 링크 하나를 공유 창으로 보내거나 복사한다. state는 잠깐 보여줄 안내 */
-export function useSend(tab: Tab) {
+export function useSend(tab: Tab, hot: boolean) {
   const [state, setState] = useState('')
   useEffect(() => {
     if (!state) return
@@ -15,7 +15,7 @@ export function useSend(tab: Tab) {
     // 문구를 따로 넘기면 카톡에서 말풍선이 둘로 나뉜다. 링크만 보내고 문구는 미리보기 카드가 보여준다
     // 끝의 꼬리표(ref)로 어느 공유에서 온 사람인지 안다
     const ref = newId()
-    const info = { tab, kind, ref, how: 'share' in navigator ? 'sheet' : 'copy' } as const
+    const info = { tab, kind, ref, hot, how: 'share' in navigator ? 'sheet' : 'copy' } as const
     track('share_tap', info)
     const url = new URL(`${import.meta.env.BASE_URL}s/${card.id}.html#${hash}-${ref}`, location.origin).href
     if (navigator.share) {
