@@ -229,7 +229,7 @@ h1, h2, h3, .logo, .primary { font-family: var(--display); font-weight: 400; }
 .why .down b { color: #b92a17; }
 
 /* 풀이 글. 양쪽 끝을 맞춘다. 단어째로 줄을 바꾸면 사이가 벌어지므로 책처럼 글자에서 바꾼다 */
-.lines .read { margin: 6px 0 0; line-height: 1.7; text-align: justify; word-break: normal; line-break: strict; text-wrap: pretty; }
+.lines .read { margin: 6px 0 0; line-height: 1.7; text-align: justify; word-break: normal; line-break: strict; }
 .lines .read b { font-weight: 700; }
 .lines .punch { margin-top: 8px; }
 .punch mark { padding: 1px 0; color: inherit; font-weight: 600; background: linear-gradient(transparent 52%, #ffe07a 52%, #ffe07a 94%, transparent 94%); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
