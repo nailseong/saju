@@ -1,7 +1,4 @@
 import { STEM_TEXT, YEAR_TEXT, josa } from './content'
-import { SIGNS, SUN } from './text/stars'
-import { LIFE, STAR } from './text/ziwei'
-import { LIFE_NUMBER } from './text/number'
 import { LOVE_STYLE, POT, WORRIES, comboOf, flavorOf, type Pairing, type Tab, type WorryId } from './flavors'
 
 /**
@@ -20,9 +17,6 @@ export const shareYear = (year: number, god: number, strong: boolean) =>
 export const shareLove = (god: number) => card('love', `${god}`, `나의 연애는 "${LOVE_STYLE[god].title}"`, '내 연애 결과야. 눌러서 봐봐. 너도 3초면 나와.')
 export const shareWorry = (id: WorryId, now: 0 | 1) =>
   card(id, `${now}`, `"${flavorOf(id).name}" 물어봤더니`, `"${WORRIES[id].now[now].title}"래. 내 결과 눌러서 봐봐.`)
-export const shareStars = (sun: number) => card('stars', `${sun}`, `나는 ${SIGNS[sun]}, "${SUN[sun][0]}"`, '달이랑 첫인상 별자리까지 나왔어. 눌러서 봐봐. 너도 3초면 나와.', `sign-${sun}`)
-export const shareZiwei = (star: number) => card('ziwei', `${star}`, `내 별은 ${STAR[star].nick}, "${LIFE[star][0]}"`, '자미두수로 본 나야. 눌러서 봐봐. 너도 3초면 나와.', `mind-${star}`)
-export const shareName = (life: number) => card('name', `${life}`, `내 탄생 숫자는 ${life}, "${LIFE_NUMBER[life][0]}"`, '타로 카드도 나왔어. 눌러서 봐봐. 너도 3초면 나와.')
 export const shareAsk = (kind: 'match' | 'lover') =>
   kind === 'match' ? card(kind, 'ask', '우리 궁합 몇 점일까?', '내 건 넣어뒀어. 생일만 넣으면 바로 나와.')
   : card(kind, 'ask', '우리 진짜 잘 맞을까?', '내 건 넣어뒀어. 생일만 넣으면 바로 나와.')
@@ -43,7 +37,6 @@ export function allShareCards(fromYear: number): ShareCard[] {
     ...years.flatMap((y) => n(10).flatMap((g) => [shareYear(y, g, false), shareYear(y, g, true)])),
     ...n(10).map(shareLove),
     ...(Object.keys(WORRIES) as WorryId[]).flatMap((id) => [shareWorry(id, 0), shareWorry(id, 1)]),
-    ...n(12).map(shareStars), ...n(14).map(shareZiwei), ...Object.keys(LIFE_NUMBER).map((k) => shareName(+k)),
     shareAsk('match'), shareAsk('lover'), shareRoom(null), ...n(5).map(shareRoom),
     ...(['match', 'lover', 'idol'] as const).flatMap((k) => n(100).map((i) => shareMatch(k, Math.floor(i / 10), i % 10))),
   ]

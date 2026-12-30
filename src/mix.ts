@@ -4,14 +4,13 @@ import { birthToUtc, dateOfDay, dayNoOf, placeOf, solarToLunar } from './engine/
 import { sajuSlot, stemElement } from './engine/saju'
 import { mod, signOf } from './engine/rise'
 import { skyOf, type Sky } from './engine/sky'
-import { boardOf, palaceAt, seatOf, seatPower, type Board } from './engine/ziwei'
+import { MAIN, boardOf, palaceAt, seatOf, seatPower, type Board } from './engine/ziwei'
 import { birthCards, birthSum, lifeNumber, nameOf, oneDigit, yearNumber, type NameRead } from './engine/number'
-import { GROUP, type Tab, type WorryId } from './menu'
-import { encodeShow, powerOf, type Shown } from './show'
+import { GROUP, type WorryId } from './menu'
+import { powerOf } from './show'
 import { NUMBER_ON, TOPIC_NAME } from './text/number'
-import { CAREER, CIRCLE, HOUSE, MARS, MERCURY, MOON, PURSE, SIGNS, VENUS } from './text/stars'
+import { CAREER, CIRCLE, MARS, MERCURY, MOON, PURSE, SIGNS, VENUS } from './text/stars'
 import { FRIEND, LEARN, MIND, MONEY, MOVE, SPOUSE, STAR, WORK, type Say } from './text/ziwei'
-import { MAIN, PALACES } from './engine/ziwei'
 
 /** 사주 말고 다른 방식으로 본 것들. 생년월일시와 이름에서 한 번에 뽑는다 */
 export type Mix = { sky: Sky; board: Board | null; sum: number; life: number; digit: number; cards: number[]; name: NameRead | null; days: number; age: number }
@@ -53,6 +52,8 @@ export function lookOf(m: Mix, tab: Exclude<MixTopic, 'year'>) {
   return { ...l, sign, planet: l.planet ?? RULER[sign], say: l.text[sign] }
 }
 
+/** 문장으로 나눈다. 따옴표 안의 물음표처럼 바로 뒤에 글자가 붙은 것은 문장 끝이 아니다 */
+export const sentences = (text: string): string[] => text.match(/\S.*?(?:[.?!](?=\s|$)|$)/g) ?? []
 const clamp = (x: number) => Math.round(Math.max(36, Math.min(97, x)))
 /** 별들이 그 행성을 얼마나 도와주나 */
 export function planetPower(sky: Sky, p: number): number {
@@ -105,32 +106,29 @@ export function verdict(list: Broth[], tab: MixTopic): string {
   return `${josa(top.name, '이/가')} ${top.score}점으로 제일 진하고 ${josa(low.name, '이/가')} ${low.score}점으로 제일 싱거워요. ${all}${gap >= 35 ? ' 서로 말이 갈리는 건 상황에 따라 전혀 다른 모습이 나온다는 뜻이에요.' : ''}`
 }
 
-/** "재백궁에 무곡이 앉아 있어요. ..." 자미두수 근거 문장 */
-export function seatWhy(b: Board, palace: number): string {
-  const s = seatOf(b, palace), names = s.stars.map((i) => MAIN[i])
-  const who = names.length === 2 ? `${josa(names[0], '과/와')} ${josa(names[1], '이/가')} 같이` : `${josa(names[0], '이/가')}`
-  return s.borrowed ? `${josa(PALACES[palace], '이/가')} 비어 있어서 맞은편의 ${josa(names.join(', '), '을/를')} 빌려 봐요. ${josa(names[0], '은/는')} ${STAR[s.stars[0]].is}.` : `${PALACES[palace]}에 ${who} 앉아 있어요. ${josa(names[0], '은/는')} ${STAR[s.stars[0]].is}.`
-}
 export const palaceOf = (tab: MixTopic) => PALACE[tab]
 export const palaceSay = (b: Board, tab: Exclude<MixTopic, 'year'>): Say => PALACE_TEXT[tab][seatOf(b, PALACE[tab]).stars[0]]
-export const lookWhy = (l: ReturnType<typeof lookOf>, m: Mix) => `태어날 때 ${josa(l.name, '이/가')} ${SIGNS[l.sign]}에 있었어요.${LOOK_HOUSE(l, m)}`
-const LOOK_HOUSE = (l: ReturnType<typeof lookOf>, m: Mix) => (l.house || m.sky.asc === null ? '' : ` 태어난 하늘에서 ${josa(HOUSE[m.sky.house[l.planet] - 1], '을/를')} 맡은 집에 들어 있고요.`)
 export const numberSay = (m: Mix, tab: Exclude<MixTopic, 'year'>) => NUMBER_ON[tab][m.digit - 1]
-export function nameSay(r: Reading, n: NameRead, tab: MixTopic): Say {
-  const e = topicElement(r, tab), el = ELEMENTS[e].name, has = n.elements.filter((x) => x === e).length, need = tab === 'year' ? '사주에 제일 모자란 기운' : `${TOPIC_NAME[tab]}을 맡은 오행`
-  return has ? [`이름이 ${josa(el, '을/를')} 불러줘요`, `${josa(need, '은/는')} ${josa(el, '이에요/예요')}. 이름 첫소리 중에 ${el} 소리가 ${has}개 있어서 *누가 이름을 부를 때마다 그 기운이 조금씩 채워져요*. 별명보다 이름으로 불러달라고 하세요.`]
-    : [`이름에는 ${el} 소리가 없어요`, `${josa(need, '은/는')} ${josa(el, '이에요/예요')}. 이름 첫소리에는 그 소리가 없어서 *이름보다 행동으로 채우는 편이에요*. ${josa(SOUND_OF[e], '이/가')} 들어간 별명 하나면 재밌게 메울 수 있어요.`]
-}
 const SOUND_OF = ['ㄱ이나 ㅋ', 'ㄴ, ㄷ, ㄹ, ㅌ', 'ㅇ이나 ㅎ', 'ㅅ, ㅈ, ㅊ', 'ㅁ, ㅂ, ㅍ']
 
-/** 공유 링크에 실을 값. 생일을 좁힐 수 없게 화면 맨 위를 그리는 데 필요한 것만 담는다. 이름은 절대 담지 않는다 */
-export function codeOf(r: Reading, tab: Tab): string {
-  if (tab !== 'stars' && tab !== 'ziwei' && tab !== 'name') return encodeShow(r, tab)
-  const m = mixOf(r)!, yy = String(r.year).slice(2), h = (n: number) => n.toString(14)
-  if (tab === 'stars') return `${+(m.sky.asc !== null)}${yy}${h(m.sky.sign[0])}${h(m.sky.sign[1])}`
-  if (tab === 'name') return `${yy}${String(m.sum).padStart(2, '0')}`
-  if (!m.board) return ''
-  const s = seatOf(m.board, 0)
-  return `${yy}${h(s.stars[0])}${h(s.branch)}${+s.borrowed}`
+
+/** 문장을 붙여 한 문단으로. 마지막이 아닌 글은 끝의 한마디를 빼서 한마디가 하나만 남게 한다 */
+export function blend(...parts: (string | null | undefined | false)[]): string {
+  const list = parts.filter((p): p is string => !!p)
+  return list.map((p, i) => { const s = sentences(p); return i === list.length - 1 || s.length < 3 ? p : s.slice(0, -1).join(' ') }).join(' ')
 }
-export const guestCode = (r: Shown) => r.guest?.code ?? []
+const SEAT: Record<Exclude<MixTopic, 'year'>, string> = { love: '연애', confess: '바깥', work: '일', money: '돈', people: '친구', study: '배움', gloom: '마음' }
+/** 자미두수에서 그 주제 칸에 앉은 별과 그 별이 하는 말 */
+export function seatLine(b: Board, tab: Exclude<MixTopic, 'year'>): string {
+  const s = seatOf(b, PALACE[tab]), star = MAIN[s.stars[0]]
+  return `${s.borrowed ? `자미두수로는 ${SEAT[tab]} 칸이 비어서 맞은편 ${josa(star, '이/가')} 대신 비춰요.` : `자미두수로는 ${SEAT[tab]} 칸에 ${josa(star, '이/가')} 앉아 있어요.`} ${PALACE_TEXT[tab][s.stars[0]][1]}`
+}
+export const seatStar = (b: Board, tab: Exclude<MixTopic, 'year'>) => seatOf(b, PALACE[tab]).stars[0]
+export const lookLine = (m: Mix, tab: Exclude<MixTopic, 'year'>) => { const l = lookOf(m, tab); return `${josa(l.name, '은/는')} ${josa(SIGNS[l.sign], '이에요/예요')}. ${l.say[1]}` }
+export const numberLine = (m: Mix, tab: Exclude<MixTopic, 'year'>) => `탄생 숫자는 ${m.life}${/[2459]$/.test(`${m.life}`) ? '예요' : '이에요'}. ${numberSay(m, tab)}`
+/** 이름 소리에 그 오행이 있는지. what은 "연애 기운" 같은 말 */
+export function nameLine(n: NameRead, e: number, what: string): string {
+  const el = ELEMENTS[e].name
+  return n.elements.includes(e) ? `${josa(what, '은/는')} ${josa(el, '이에요/예요')}. 이름 첫소리에 ${el} 소리가 있어서 *누가 이름을 부를 때마다 조금씩 채워져요*. 별명보다 이름으로 불러달라고 하세요.`
+    : `${josa(what, '은/는')} ${josa(el, '이에요/예요')}. 이름에는 ${el} 소리가 없어서 *이름보다 행동으로 채우는 편이에요*. ${josa(SOUND_OF[e], '이/가')} 들어간 별명 하나면 재밌게 메울 수 있어요.`
+}

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import * as content from '../src/content'
 import * as flavors from '../src/flavors'
-import { sentences } from '../src/ui/Read'
+import { sentences } from '../src/mix'
 import { decodePerson, matchOf, type Bond } from '../src/engine/match'
 
 const walk = (v: unknown, out: string[] = []): string[] => { if (typeof v === 'string') out.push(v); else if (v && typeof v === 'object') Object.values(v).forEach((x) => walk(x, out)); return out }

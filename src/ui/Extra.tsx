@@ -15,8 +15,9 @@ import { Compare, selfOf } from './Compare'
 import { Cup } from './Cup'
 import { PairElements, PowerYears } from './Graphs'
 import { BirthForm } from './Home'
-import { Deep, PairDeep } from './Deep'
-import { MixCards } from './Mix'
+import { PairDeep, TopicMonths } from './Deep'
+import { lookOf, mixOf } from '../mix'
+import { Blend } from './Mix'
 import { Read } from './Read'
 import { DoDont, SHARE, useShare, type Props } from './Result'
 
@@ -45,13 +46,12 @@ export function Love({ r, onShare }: Props) {
         <Cup flavor="love" size={150} steam />
         <h1>{style.title}</h1>
       </section>
+      <Blend tab="love" r={r} main={{ ask: '연애할 때', title: r.birth ? lookOf(mixOf(r)!, 'love').say[0] : '타고난 연애의 밑국물', text: style.line }} />
       <section className="card lines">
-        <h2>{r.guest ? '연애할 때' : '연애할 때 나'}</h2><Read text={style.line} />
         <h2>{r.year}년에는</h2>
         <Read text={say(loveYear(relationOf(chart.day.b, yearPillar(r.year).b), star))} />
+        {!r.guest && <TopicMonths tab="love" r={r} />}
       </section>
-      <Deep tab="love" r={r} />
-      <MixCards tab="love" r={r} />
       <DoDont yes={tip.do} no={tip.dont} />
       <Compare tab="love" guest={!!r.guest} self={selfOf(r)} topic={{
         type: 'share', size: 10, mine: god, key: (c) => tenGodOfBranch(c.day.s, c.day.b), what: '이런 연애를 해요', more: commonest(LOVE_STYLE, god),
@@ -77,15 +77,14 @@ export function Worry({ r, tab, onShare }: Props) {
         <p>{flavorOf(id).name}</p>
         <h1>{answer.title}</h1>
       </section>
+      <Blend tab={id} r={r} main={job === null
+        ? { ask: '타고난 맛', title: r.birth ? lookOf(mixOf(r)!, id).say[0] : `${w.power} 기운이 ${LEVELS[level]}`, text: w.me[level] }
+        : { ask: '일할 때', title: WORK_STYLE[job].title, text: `${WORK_STYLE[job].line} ${w.me[level]}`, tail: { ask: '맞는 자리', title: r.birth ? lookOf(mixOf(r)!, id).say[0] : '이런 일이 맞아요', text: WORK_PLACE[traits.dominant] } }} />
       <section className="card lines">
-        {job === null
-          ? <><h2>{r.guest ? '사주로 보면' : '내 사주로 보면'}</h2><Read text={w.me[level]} /></>
-          : <><h2>{r.guest ? '일할 때' : '일할 때 나'}</h2><h3>{WORK_STYLE[job].title}</h3><Read plain text={WORK_STYLE[job].line} /><Read text={w.me[level]} /><h2>맞는 자리</h2><Read text={WORK_PLACE[traits.dominant]} /></>}
         <h2>{r.year}년에는</h2><Read text={r.say(answer.line)} />
         <PowerYears power={w.power} data={Array.from({ length: 10 }, (_, k) => ({ year: r.year + k, n: yearGroups(r, r.year + k).filter((g) => g === w.group).length }))} />
+        <TopicMonths tab={id} r={r} />
       </section>
-      <Deep tab={id} r={r} />
-      <MixCards tab={id} r={r} />
       {job !== null && <DoDont yes={jobYear.do} no={jobYear.dont} />}
       <Compare tab={id} guest={!!r.guest} self={selfOf(r)} topic={job !== null
         ? { type: 'share', size: 10, mine: job, key: (c) => tenGodOfBranch(c.day.s, c.month.b), what: '이런 식으로 일해요', more: commonest(WORK_STYLE, job) }

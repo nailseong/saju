@@ -5,30 +5,25 @@ import { chartFromSajuDay, traitsOf, type Chart, type Traits } from './saju'
  * 비교 집단. 실제 이용자가 아니라, 조건에 맞는 "모든 생년월일시 조합"을 하나씩 계산한 분포다.
  * 날짜와 시간대가 모두 같은 비율로 태어난다고 가정한다.
  */
-export type Lens = 'age' | 'animal' | 'hour' | 'nature' | 'all'
+export type Lens = 'age' | 'animal' | 'hour' | 'nature'
 
-/** 비교의 기준이 되는 나. 초대 링크로 온 사람은 birthYear와 hourB를, 친구가 보여준 결과는 띠까지, 별자리 같은 결과는 일간(-1)까지 모른다 */
+/** 비교의 기준이 되는 나. 초대 링크로 온 사람은 birthYear와 hourB를, 친구가 보여준 결과는 띠까지 모른다 */
 export type Self = { yearB: number | null; dayS: number; timed: boolean; hourB: number | null; birthYear: number | null }
 
 export const lensesOf = (me: Self): Lens[] => [
-  ...(me.birthYear !== null ? ['age' as const] : []), ...(me.yearB !== null ? ['animal' as const] : []), ...(me.hourB !== null ? ['hour' as const] : []), me.dayS < 0 ? 'all' : 'nature',
+  ...(me.birthYear !== null ? ['age' as const] : []), ...(me.yearB !== null ? ['animal' as const] : []), ...(me.hourB !== null ? ['hour' as const] : []), 'nature',
 ]
 
-const NONE = {} as Traits
 const LOCAL = localOffsetSec(DEFAULT_PLACE)
 const SPAN: [number, number] = [1960, 2019] // 띠·생시·기운 비교에 쓰는 출생 연도
 
-/** 사주 말고 날짜로 보는 풀이가 쓰는 값. 날짜 번호와 시지 */
-export type At = { day: number; hour: number | null }
-/** light면 사주 풀이가 필요 없는 비교라, 사주를 세우지 않고 날도 띄엄띄엄 본다 */
-function eachPeer(lens: Lens, me: Self, visit: (c: Chart, t: Traits, at: At) => void, light = false): number {
+function eachPeer(lens: Lens, me: Self, visit: (c: Chart, t: Traits) => void): number {
   const [from, to] = lens === 'age' && me.birthYear !== null ? [me.birthYear, me.birthYear] : SPAN
   const first = Date.UTC(from, 0, 1) / 1000 / DAY
   const last = Date.UTC(to, 11, 31) / 1000 / DAY
   const hours: (number | null)[] = !me.timed ? [null] : lens === 'hour' ? [me.hourB] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
   let size = 0
-  const step = lens === 'all' ? 7 : light && lens === 'hour' ? 7 : light && lens === 'animal' ? 3 : 1
-  for (let day = first; day <= last; day += step) {
+  for (let day = first; day <= last; day++) {
     if (lens === 'nature' && (((day + 17) % 10) + 10) % 10 !== me.dayS) continue
     // 띠가 맞는 해와 그 다음 해 초(입춘 전)만 보면 된다
     if (lens === 'animal') {
@@ -39,16 +34,16 @@ function eachPeer(lens: Lens, me: Self, visit: (c: Chart, t: Traits, at: At) => 
       const c = chartFromSajuDay(day, h, day * DAY + (h ?? 6) * 7200 - LOCAL)
       if (lens === 'animal' && c.year.b !== me.yearB) continue
       size++
-      visit(c, light ? NONE : traitsOf(c), { day, hour: h })
+      visit(c, traitsOf(c))
     }
   }
   return size
 }
 
 /** 갈래마다 몇 %인지. key는 0..n-1 */
-export function shareBy(lens: Lens, me: Self, n: number, key: (c: Chart, t: Traits, at: At) => number, light = false): number[] {
+export function shareBy(lens: Lens, me: Self, n: number, key: (c: Chart, t: Traits) => number): number[] {
   const count = new Array<number>(n).fill(0)
-  const size = eachPeer(lens, me, (c, t, at) => { count[key(c, t, at)]++ }, light)
+  const size = eachPeer(lens, me, (c, t) => { count[key(c, t)]++ })
   return count.map((x) => (x / size) * 100)
 }
 

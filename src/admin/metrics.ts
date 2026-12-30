@@ -11,7 +11,7 @@ export const dayStart = (day: number) => day * DAY_MS - 9 * 3_600_000
 
 export type Rate = { hit: number; of: number }
 export type Step = { name: string; n: number }
-export type TabStat = { id: string; name: string; viewers: number; sharers: number; sec: number; compared: number; recipe: number; deep: number; mix: number }
+export type TabStat = { id: string; name: string; viewers: number; sharers: number; sec: number; compared: number; recipe: number; deep: number }
 export type Visit = { id: string; start: number; who: string; fresh: boolean; from: string; device: string; steps: string[] }
 export type Report = ReturnType<typeof analyze>
 
@@ -136,7 +136,7 @@ export function analyze(rows: Row[], from: number, now: number) {
     return {
       id, name: nameOf(id), viewers: seen.size, sec: seen.size ? Math.round(sec / seen.size) : 0,
       sharers: both(users(mine.filter((r) => r.e === 'share_done')), seen), compared: both(users(mine.filter((r) => r.e === 'compare_view')), seen),
-      recipe: both(users(mine.filter((r) => r.e === 'recipe_view')), seen), deep: both(users(mine.filter((r) => r.e === 'deep_view')), seen), mix: both(users(mine.filter((r) => r.e === 'mix_view')), seen),
+      recipe: both(users(mine.filter((r) => r.e === 'recipe_view')), seen), deep: both(users(mine.filter((r) => r.e === 'deep_view')), seen),
     }
   }).sort((a, b) => b.viewers - a.viewers)
 

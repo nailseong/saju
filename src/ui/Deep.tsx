@@ -1,17 +1,14 @@
-import { useMemo, type ReactNode, type Ref } from 'react'
+import type { ReactNode, Ref } from 'react'
 import type { Shown } from '../show'
-import { shareBy } from '../engine/cohort'
 import type { Person } from '../engine/match'
-import { MONTH_TIP, anglesOf, bitesOf, pairBites, pairMonths, topicMonths, yearMonths, type Bite, type DeepTab, type MonthLine } from '../deep'
+import { MONTH_TIP, pairBites, pairMonths, topicMonths, yearMonths, type Bite, type DeepTab, type MonthLine } from '../deep'
 import type { Pairing } from '../menu'
-import { selfOf, useSeen } from './Compare'
+import { useSeen } from './Compare'
 import { Read } from './Read'
 
-const RARE = 15 // 100명 중 이만큼 이하면 드물다고 알려준다
-
-const Bites = ({ list, end }: { list: (Bite & { rare?: string })[]; end?: Ref<HTMLDivElement> }) => <>{list.map((b, i) => (
+const Bites = ({ list, end }: { list: Bite[]; end?: Ref<HTMLDivElement> }) => <>{list.map((b, i) => (
   <div key={b.ask} className="bite" ref={i === list.length - 1 ? end : undefined}>
-    <p className="ask-line">{b.ask}{b.rare && <b className="tag">{b.rare}</b>}</p>
+    <p className="ask-line">{b.ask}</p>
     <h3>{b.title}</h3>
     <Read plain text={b.line} />
   </div>
@@ -32,30 +29,10 @@ function Months({ title, data }: { title: string; data: MonthLine }) {
 
 const Card = ({ children }: { children: ReactNode }) => <section className="card lines deep"><h2>국물까지 떠보면</h2>{children}</section>
 
-/** 고른 주제만 세 각도로 더 판다 */
-export function Deep({ tab, r }: { tab: DeepTab; r: Shown }) {
-  const end = useSeen<HTMLDivElement>(tab, 'deep_view'), guest = !!r.guest
-  const list = useMemo(() => {
-    const angles = anglesOf(tab, r.year), bites = bitesOf(tab, r, r.year, guest)
-    if (guest || tab === 'year') return bites // 신년운세는 태어난 날의 기운이 같으면 다 같아서 드물다고 할 게 없다
-    const self = selfOf(r), who = `${String(self.birthYear).slice(2)}년생 100명 중`
-    return bites.map((b) => {
-      if (angles[b.i].even) return b
-      const of = angles[b.i].of, mine = of(r)
-      const n = Math.round(shareBy('age', self, 2, (chart, traits) => +(of({ chart, traits, gender: r.gender }) === mine))[1])
-      return n <= RARE ? { ...b, rare: `${who} ${Math.max(1, n)}명` } : b
-    })
-  }, [tab, r])
-  const hidden = anglesOf(tab, r.year).length - list.length
-  return (
-    <Card>
-      <Bites list={list.map((b) => ({ ...b, ask: r.say(b.ask), line: r.say(b.line) }))} end={end} />
-      {tab === 'year' ? <Months title={`${r.year}년 열두 달`} data={yearMonths(r, r.year)} />
-        : !(guest && tab === 'love') && <Months title={`${r.year}년에 ${MONTH_TIP[tab].title}`} data={topicMonths(tab, r, r.year)} />}
-      <p className="note">{hidden > 0 ? `${hidden}가지가 더 있는데, 친구 생일이 드러날 수 있어서 가렸어요. 직접 먹으면 다 나와요.` : '사주의 달은 매달 5일쯤 바뀌어요.'}</p>
-    </Card>
-  )
-}
+const NOTE = <p className="note">사주의 달은 매달 5일쯤 바뀌어요.</p>
+/** 그 주제의 기운이 진한 달 */
+export const TopicMonths = ({ tab, r }: { tab: Exclude<DeepTab, 'year'>; r: Shown }) => <div className="deep"><Months title={`${r.year}년에 ${MONTH_TIP[tab].title}`} data={topicMonths(tab, r, r.year)} />{NOTE}</div>
+export const YearMonths = ({ r }: { r: Shown }) => <div className="deep"><Months title={`${r.year}년 열두 달`} data={yearMonths(r, r.year)} />{NOTE}</div>
 
 export function PairDeep({ kind, a, b, names }: { kind: Pairing; a: Person; b: Person; names: [string, string] }) {
   const end = useSeen<HTMLDivElement>(kind, 'deep_view')

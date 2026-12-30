@@ -157,7 +157,7 @@ function Dashboard({ r, at }: { r: Report; at: number }) {
                     <th scope="row">{t.name}</th>
                     <td><Meter n={t.viewers} top={r.tabs[0].viewers} /></td>
                     <td>{t.sharers}명{t.viewers > 0 && <small> {pct({ hit: t.sharers, of: t.viewers })}%</small>}</td>
-                    <td>{t.compared}명{t.viewers > 0 && <small> {pct({ hit: t.compared, of: t.viewers })}%</small>}{t.id !== 'room' && <><br /><small>{t.id === 'me' ? `먹는 법 카드 ${t.recipe}` : `깊은 풀이 ${t.deep}`}명{t.mix > 0 && `, 여러 국물 ${t.mix}명`}</small></>}</td>
+                    <td>{t.compared}명{t.viewers > 0 && <small> {pct({ hit: t.compared, of: t.viewers })}%</small>}{t.id !== 'room' && <><br /><small>{t.id === 'me' ? `먹는 법 카드 ${t.recipe}` : `깊은 풀이 ${t.deep}`}명</small></>}</td>
                     <td>{t.sec}초</td>
                   </tr>
                 ))}

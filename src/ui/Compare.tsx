@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Shown } from '../show'
 import { ANIMALS, STEM_TEXT } from '../content'
-import { binOf, lensesOf, rankBy, shareBy, type At, type Lens, type Self } from '../engine/cohort'
+import { binOf, lensesOf, rankBy, shareBy, type Lens, type Self } from '../engine/cohort'
 import type { Tab } from '../flavors'
 import { track } from '../log'
 import { BRANCHES, type Chart, type Traits } from '../engine/saju'
 
-const KINDS: Record<Lens, string> = { age: '같은 년생', animal: '같은 띠', hour: '같은 생시', nature: '같은 기운', all: '모두' }
+const KINDS: Record<Lens, string> = { age: '같은 년생', animal: '같은 띠', hour: '같은 생시', nature: '같은 기운' }
 
 export const selfOf = ({ chart, birthYear, guest }: Shown): Self =>
   ({ yearB: guest ? null : chart.year.b, dayS: chart.day.s, timed: guest ? guest.timed : !!chart.hour, hourB: chart.hour?.b ?? null, birthYear })
@@ -14,12 +14,12 @@ export const selfOf = ({ chart, birthYear, guest }: Shown): Self =>
 type Mark = { name: string; value: number }
 export type Topic =
   /** 나와 같은 갈래가 100명 중 몇 명인지. what은 "나처럼 ___" 뒤에 붙는다. names가 있으면 막대로, 없으면 점 100개로 그린다 */
-  | { type: 'share'; mine: number; size: number; light?: boolean; key: (c: Chart, t: Traits, at: At) => number; what: string; names?: string[]; more?: (share: number[]) => string }
+  | { type: 'share'; mine: number; size: number; key: (c: Chart, t: Traits) => number; what: string; names?: string[]; more?: (share: number[]) => string }
   /** 점수로 줄 세웠을 때 몇 번째인지 */
   | { type: 'rank'; mark: Mark; score: (c: Chart, t: Traits) => number; title: (name: string, rank: number) => string; axis: [string, string]; more?: (lens: Lens) => string }
 
 /** 카드가 화면에 반쯤 보이면 한 번 기록한다 */
-export function useSeen<T extends HTMLElement = HTMLElement>(tab: Tab, name: 'compare_view' | 'recipe_view' | 'deep_view' | 'mix_view' = 'compare_view') {
+export function useSeen<T extends HTMLElement = HTMLElement>(tab: Tab, name: 'compare_view' | 'recipe_view' | 'deep_view' = 'compare_view') {
   const box = useRef<T>(null)
   useEffect(() => {
     const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); track(name, { tab }) } }, { threshold: 0.5 })
@@ -38,7 +38,7 @@ export function Compare({ tab, self, topic, id = tab, guest = false }: { guest?:
     age: `${String(self.birthYear).slice(2)}년생`,
     animal: self.yearB === null ? '' : `${ANIMALS[self.yearB]}띠`,
     hour: self.hourB === null ? '' : `${BRANCHES[self.hourB]}시생`,
-    nature: STEM_TEXT[self.dayS]?.topping ?? '', all: '사람',
+    nature: STEM_TEXT[self.dayS].topping,
   }
   const body = useMemo((): { title: string; view: ReactNode; more?: string } => {
     const who = `${names[lens]} 100명`
@@ -46,7 +46,7 @@ export function Compare({ tab, self, topic, id = tab, guest = false }: { guest?:
       const k = rankBy(lens, self, topic.mark.value, topic.score)
       return { title: topic.title(who, k.rank), view: <Histogram bins={k.histogram} mark={topic.mark} axis={topic.axis} />, more: topic.more?.(lens) }
     }
-    const share = shareBy(lens, self, topic.size, topic.key, topic.light)
+    const share = shareBy(lens, self, topic.size, topic.key)
     const n = Math.round(share[topic.mine])
     return {
       title: n < 1 ? `${who} 중 ${guest ? '이 친구' : '나'} 같은 사람은 1명도 안 돼요` : `${who} 중 ${n}명이 ${guest ? '이\u00a0친구' : '나'}처럼 ${topic.what}`,

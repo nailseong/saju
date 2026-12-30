@@ -87,16 +87,6 @@ const FLAVOR_TOPPINGS: Record<Tab, ReactNode> = {
     <g transform="translate(82 22) scale(.7)">{TOPPINGS[3]}</g>
     <g transform="translate(29 20) scale(.72)">{TOPPINGS[2]}</g>
   </g>,
-  stars: <g {...line}>{/* 별과 고리 행성 */}
-    <circle cx="90" cy="52" r="26" fill="#ffc93c" /><path d="M58 66q-14 14 4 12 40-6 66-36 10-14-8-10" fill="none" strokeWidth="6" />
-    <path d="m138 10 4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z" fill="#fffdf5" strokeWidth="3" />
-  </g>,
-  ziwei: <g {...line}>{/* 왕관 */}
-    <path d="M56 78 48 28l28 20 24-34 24 34 28-20-8 50z" fill="#ffd95a" /><circle cx="100" cy="60" r="7" fill="#ee3f2b" />
-  </g>,
-  name: <g {...line}>{/* 이름표 */}
-    <rect x="52" y="24" width="96" height="58" rx="8" fill="#fffdf5" /><path d="M52 32q0-8 8-8h80q8 0 8 8v10H52z" fill="#5aa7a0" /><path d="M70 60q8-8 14 0t14 0 14 0 14 0" fill="none" />
-  </g>,
   confess: TOPPINGS[3],
   money: <g {...line}>{/* 동전 하나 */}
     <circle cx="100" cy="50" r="33" fill="#ffc93c" />

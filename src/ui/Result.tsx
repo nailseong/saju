@@ -14,8 +14,9 @@ import { shareMe, shareYear, type ShareCard } from '../share'
 import { Compare, selfOf, useSeen } from './Compare'
 import { YearScores } from './Graphs'
 import { Radar } from './Radar'
-import { Deep } from './Deep'
-import { MeMix, MixCards } from './Mix'
+import { blend } from '../mix'
+import { YearMonths } from './Deep'
+import { MeBlend, Pictures, YearBlend, decadeMix } from './Mix'
 import { Read } from './Read'
 
 export const SHARE = '지금 본 결과 공유하기'
@@ -48,15 +49,11 @@ export function Me({ r, onShare }: Props) {
         <p>{STEMS[traits.me]}{'목화토금수'[stemElement(traits.me)]} · {text.image}</p>
       </section>
 
-      <MeMix r={r} />
-
-      <section className="card lines">
-        <h2>기본 맛</h2><Read text={`${text.trait} ${text.more[+traits.strong]}`} />
-        <h2>진한 맛 <b className={`tag el-${ELEMENTS[traits.dominant].key}`}>{ELEMENTS[traits.dominant].name} {traits.counts[traits.dominant]}</b></h2>
-        <Read text={`${letters} 글자 중에 ${josa(ELEMENTS[traits.dominant].name, '이/가')} ${traits.counts[traits.dominant]}개예요. ${DOMINANT_TEXT[traits.dominant]}`} />
-        <h2>빠진 맛 {lack !== undefined && <b className={`tag el-${ELEMENTS[lack].key}`}>{ELEMENTS[lack].name} 0</b>}</h2>
-        <Read text={lack === undefined ? NO_LACKING : `${letters} 글자 중에 ${josa(ELEMENTS[lack].name, '은/는')} 하나도 없어요. ${LACKING_TEXT[lack]}`} />
-      </section>
+      <MeBlend r={r} main={{
+        base: `${text.trait} ${text.more[+traits.strong]}`,
+        rich: `${letters} 글자 중에 ${josa(ELEMENTS[traits.dominant].name, '이/가')} ${traits.counts[traits.dominant]}개예요. ${DOMINANT_TEXT[traits.dominant]}`,
+        lack: lack === undefined ? NO_LACKING : `${letters} 글자 중에 ${josa(ELEMENTS[lack].name, '은/는')} 하나도 없어요. ${LACKING_TEXT[lack]}`,
+      }} />
 
       <Recipe r={r} />
 
@@ -88,6 +85,7 @@ export function Me({ r, onShare }: Props) {
         </details>}
         {!r.guest && !chart.hour && <p className="note">태어난 시간 없이 여섯 글자로 봤어요.{r.onBoundary && ' 절기가 바뀌는 날에 태어나서, 시간을 넣으면 연·월 기둥이 달라질 수 있어요.'}</p>}
       </section>
+      <Pictures r={r} />
       <Compare tab="me" guest={!!r.guest} self={selfOf(r)} topic={{
         type: 'share', size: 5, mine: traits.dominant, key: (_, t) => t.dominant, what: `${josa(ELEMENTS[traits.dominant].name, '이/가')} 제일 많아요`, names: ELEMENTS.map((e) => e.name),
       }} />
@@ -120,7 +118,7 @@ function DecadeCard({ r }: { r: Reading }) {
   if (!r.daeun) {
     return <a className="card hint" href="#input/me">성별을 넣으면 지금의 10년(대운)도 볼 수 있어요 <b>넣기</b></a>
   }
-  const list = r.daeun.decades
+  const list = r.daeun.decades, mix = decadeMix(r)
   const i = list.findIndex((d) => r.year >= d.from && r.year <= d.to)
   const name = (p: Pillar) => STEMS[p.s] + BRANCHES[p.b]
   if (i < 0) {
@@ -137,7 +135,7 @@ function DecadeCard({ r }: { r: Reading }) {
   return (
     <section className="card lines">
       <h2>지금의 10년 <b className="tag">{now.from}~{now.to}</b></h2>
-      <Read text={DECADE_TEXT[god >> 1][+r.traits.strong]} />
+      {mix?.chart}<Read text={blend(DECADE_TEXT[god >> 1][+r.traits.strong], mix?.text)} />
       <p className="note">{name(now.pillar)} 대운의 {late ? '뒤' : '앞'} 5년이에요.{next && ` ${next.from}년에 ${name(next.pillar)} 대운으로 바뀌어요.`}</p>
     </section>
   )
@@ -152,7 +150,7 @@ export function Year({ r, onShare }: Props) {
     age: birthYear === null ? '' : AGE_TEXT[(((birthYear - 4) % 10) + 10) % 10 >> 1],
     animal: [ANIMAL_YEAR_TEXT[relationOf(chart.year.b, yp.b)], SAMJAE_TEXT[samjaeOf(chart.year.b, r.year)]].join(' ').trim(),
     hour: chart.hour ? HOUR_TEXT[chart.hour.b] : '',
-    nature: STEM_TEXT[traits.me].brief, all: '',
+    nature: STEM_TEXT[traits.me].brief,
   }
   useShare(onShare, shareYear(r.year, f.god, traits.strong))
   return (
@@ -163,17 +161,12 @@ export function Year({ r, onShare }: Props) {
         <p className="word">{scoreWord(f.score)}</p>
         <h1>{text.title}</h1>
       </section>
-      <section className="card lines">
-        <h2>큰 흐름</h2><Read text={say(`${GOD_YEAR[f.god]} ${text.line}`)} />
-        <h2>기운</h2><Read text={say(balanceText(f.balance))} />
-        <h2>변화</h2><Read text={say(meetText(f.meet))} />
-      </section>
+      <YearBlend r={r} main={[`${GOD_YEAR[f.god]} ${text.line}`, balanceText(f.balance), meetText(f.meet)]} />
       {!r.guest && <section className="card peek">
         <p className="peek-title">해마다 이렇게 흘러요</p>
         <YearScores now={r.year} data={r.scores.map((score, i) => ({ year: r.year - 1 + i, score }))} />
       </section>}
-      <Deep tab="year" r={r} />
-      <MixCards tab="year" r={r} />
+      <section className="card lines"><YearMonths r={r} /></section>
       <DoDont yes={text.do} no={text.dont} />
       <Compare tab="year" self={selfOf(r)} topic={{
         type: 'rank', mark: { name: r.guest ? '친구' : '나', value: f.score }, score: (c, t) => fortuneOf(c, t, r.year).score,
