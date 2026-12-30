@@ -46,7 +46,7 @@ describe('네 기둥', () => {
       const want = [mk(bj).getYear(), mk(bj).getMonth(), mk(lmt).getDay(), mk(lmt).getTime()].join(' ')
       expect(got, `${y}-${m}-${d} ${h}:${mi}`).toBe(want)
     }
-  })
+  }, 30_000) // 배포하는 GitHub 컴퓨터는 두세 배 느릴 때가 있다
 
   it('입춘 전후로 해와 달이 바뀐다 (2024-02-04 17:27 KST)', () => {
     expect(show(at(2024, 2, 4, 17, 20)).slice(0, 5)).toBe('계묘 을축')
