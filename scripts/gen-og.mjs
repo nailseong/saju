@@ -9,16 +9,19 @@ import { renderToStaticMarkup } from 'preact-render-to-string'
 
 const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' })
 const { Cup } = await vite.ssrLoadModule('/src/ui/Cup.tsx')
+const { StarCup } = await vite.ssrLoadModule('/src/ui/Art.tsx')
 const { FLAVORS, comboOf } = await vite.ssrLoadModule('/src/flavors.ts')
 const TINT = ['#cfe9b9', '#ffc9b3', '#ffe193', '#dbe1ea', '#bcdcf5']
 const cards = [
   ...Array.from({ length: 10 }, (_, s) => ({ id: `me-${s}`, bg: TINT[s >> 1], cups: [{ stem: s }] })),
   ...FLAVORS.filter((f) => f.id !== 'me').map((f) => ({ id: f.id, bg: f.tint || '#ffe193', cups: [{ flavor: f.id }] })),
+  ...Array.from({ length: 12 }, (_, sign) => ({ id: `sign-${sign}`, bg: ['#ffd0c0', '#ead9b4', '#fff0b8', '#c5e0f5'][sign % 4], cups: [{ sign }] })),
+  ...Array.from({ length: 14 }, (_, mind) => ({ id: `mind-${mind}`, bg: '#ecd9f3', cups: [{ mind }] })),
   ...Array.from({ length: 100 }, (_, i) => [Math.floor(i / 10), i % 10]).filter(([a, b]) => a <= b).map(([a, b]) => ({ id: `pair-${a}-${b}`, bg: '#ffd9b0', pair: [a, b] })),
 ]
 const only = process.argv.slice(2) // 예) npm run gen:og -- idol room
 if (only.length) cards.splice(0, cards.length, ...cards.filter((c) => only.includes(c.id)))
-const cup = (props) => renderToStaticMarkup(h(Cup, props))
+const cup = (props) => renderToStaticMarkup(h('sign' in props || 'mind' in props ? StarCup : Cup, props))
 const cell = (c) => `<div class="c" style="background:${c.bg}">${c.pair
   ? `<div class="sum">${cup({ stem: c.pair[0], size: 210 })}<i>+</i>${cup({ stem: c.pair[1], size: 210 })}<i>=</i>${cup({ pair: c.pair, size: 340, steam: true })}</div><h1>${comboOf(...c.pair)}</h1>`
   : c.cups.map((p) => cup({ ...p, size: 420, steam: true })).join('')}<b>한컵사주</b></div>`

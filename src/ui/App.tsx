@@ -55,7 +55,7 @@ export function App() {
     return (
       <BirthPage
         key={tab} saved={birth} flavor={tab} invite={tab === 'room' && route.arg ? 'room' : codes === 1 && (pairing === 'match' || pairing === 'lover') ? pairing : undefined}
-        onSubmit={(v) => { track('submit', { tab, timed: !v.unknownTime, gender: !!v.gender, lunar: v.lunar }); saveBirth(v); setBirth(v); setPouring({ tab, arg: route.arg }) }}
+        onSubmit={(v) => { track('submit', { tab, timed: !v.unknownTime, gender: !!v.gender, lunar: v.lunar, named: !!v.name.trim() }); saveBirth(v); setBirth(v); setPouring({ tab, arg: route.arg }) }}
       />
     )
   }

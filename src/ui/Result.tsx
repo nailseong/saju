@@ -15,6 +15,7 @@ import { Compare, selfOf, useSeen } from './Compare'
 import { YearScores } from './Graphs'
 import { Radar } from './Radar'
 import { Deep } from './Deep'
+import { MeMix, MixCards } from './Mix'
 import { Read } from './Read'
 
 export const SHARE = '지금 본 결과 공유하기'
@@ -46,6 +47,8 @@ export function Me({ r, onShare }: Props) {
         <h1>{text.title[+traits.strong]}</h1>
         <p>{STEMS[traits.me]}{'목화토금수'[stemElement(traits.me)]} · {text.image}</p>
       </section>
+
+      <MeMix r={r} />
 
       <section className="card lines">
         <h2>기본 맛</h2><Read text={`${text.trait} ${text.more[+traits.strong]}`} />
@@ -149,7 +152,7 @@ export function Year({ r, onShare }: Props) {
     age: birthYear === null ? '' : AGE_TEXT[(((birthYear - 4) % 10) + 10) % 10 >> 1],
     animal: [ANIMAL_YEAR_TEXT[relationOf(chart.year.b, yp.b)], SAMJAE_TEXT[samjaeOf(chart.year.b, r.year)]].join(' ').trim(),
     hour: chart.hour ? HOUR_TEXT[chart.hour.b] : '',
-    nature: STEM_TEXT[traits.me].brief,
+    nature: STEM_TEXT[traits.me].brief, all: '',
   }
   useShare(onShare, shareYear(r.year, f.god, traits.strong))
   return (
@@ -170,6 +173,7 @@ export function Year({ r, onShare }: Props) {
         <YearScores now={r.year} data={r.scores.map((score, i) => ({ year: r.year - 1 + i, score }))} />
       </section>}
       <Deep tab="year" r={r} />
+      <MixCards tab="year" r={r} />
       <DoDont yes={text.do} no={text.dont} />
       <Compare tab="year" self={selfOf(r)} topic={{
         type: 'rank', mark: { name: r.guest ? '친구' : '나', value: f.score }, score: (c, t) => fortuneOf(c, t, r.year).score,

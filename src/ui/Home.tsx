@@ -16,10 +16,11 @@ export function BirthForm({ initial, submitLabel, withGender = true, quiet = fal
   onSubmit: (v: BirthInput) => void
 }) {
   const [v, setV] = useState<BirthInput>(initial ?? EMPTY)
-  const [error, setError] = useState<{ field: 'date' | 'time' | 'place'; message: string } | null>(null)
+  const [error, setError] = useState<{ field: 'date' | 'time' | 'place' | 'name'; message: string } | null>(null)
   const [abroad, setAbroad] = useState(!isKorea(v.place))
   const dateRef = useRef<HTMLInputElement>(null)
   const timeRef = useRef<HTMLInputElement>(null)
+  const nameRef = useRef<HTMLInputElement>(null)
   const set = (patch: Partial<BirthInput>) => { setV((old) => ({ ...old, ...patch })); setError(null) }
 
   const submit = (e: FormEvent) => {
@@ -32,11 +33,11 @@ export function BirthForm({ initial, submitLabel, withGender = true, quiet = fal
     if (p.ok) return onSubmit(v)
     setError(p)
     track('form_error', { field: p.field })
-    ;(p.field === 'date' ? dateRef : timeRef).current?.focus()
+    ;({ date: dateRef, time: timeRef, name: nameRef })[p.field].current?.focus()
   }
   const parsed = parseBirth(v)
   const ask = parsed.ok && parsed.time ? ambiguityOf(parsed.solar, parsed.time, v.place) : null
-  const errorOf = (field: 'date' | 'time' | 'place') =>
+  const errorOf = (field: 'date' | 'time' | 'place' | 'name') =>
     error?.field === field && <p className="error" id={`${field}-error`} role="alert">{error.message}</p>
 
   return (
@@ -93,7 +94,7 @@ export function BirthForm({ initial, submitLabel, withGender = true, quiet = fal
             )}
             {!abroad && ask?.place && (
               <div className="ask">
-                <p>지역에 따라 시주가 갈리는 시간이에요. 어디서 태어났나요?</p>
+                <p>지역에 따라 결과가 갈리는 시간이에요. 어디서 태어났나요?</p>
                 <KoreaPicker place={v.place} onPick={(place) => set({ place })} />
               </div>
             )}
@@ -109,13 +110,24 @@ export function BirthForm({ initial, submitLabel, withGender = true, quiet = fal
           )}
           {withGender && (
           <div className="label-row gender">
-            <span id="gender-label"><b>성별</b> 대운 볼 때만 써요</span>
+            <span id="gender-label"><b>성별</b> 10년 흐름 볼 때 써요</span>
             <div className="switch" role="group" aria-labelledby="gender-label">
               {(['f', 'm'] as const).map((g) => (
                 <button key={g} type="button" aria-pressed={v.gender === g} onClick={() => set({ gender: v.gender === g ? '' : g })}>{g === 'f' ? '여자' : '남자'}</button>
               ))}
             </div>
           </div>
+          )}
+          {withGender && (
+            <div className="field">
+              <div className="label-row"><label htmlFor="name">이름 <small>안 넣어도 돼요</small></label></div>
+              <input
+                id="name" ref={nameRef} autoComplete="off" placeholder="한글 이름" value={v.name}
+                aria-invalid={error?.field === 'name'} aria-describedby={error?.field === 'name' ? 'name-error' : undefined}
+                onChange={(e) => set({ name: e.target.value.slice(0, 12) })}
+              />
+              {errorOf('name')}
+            </div>
           )}
           <button className={quiet ? 'primary quiet' : 'primary'} type="submit">{submitLabel}</button>
         </form>
@@ -161,7 +173,7 @@ export function Menu({ saved, year, onPick, onForget }: {
           )
         })}
         <p className="fine">
-          생일은 이 기기에만 저장돼요. 더 맛있게 고치려고 익명 이용 기록을 남겨요.
+          생일과 이름은 이 기기에만 저장돼요. 더 맛있게 고치려고 익명 이용 기록을 남겨요.
           {saved && <button type="button" onClick={onForget}>저장된 생일 지우기</button>}
         </p>
       </main>
@@ -236,7 +248,7 @@ export function BirthPage({ saved, flavor, invite, onSubmit }: { saved: BirthInp
         </div>
         {text && <p className="lead">{text.lead}</p>}
         <BirthForm initial={saved} submitLabel={text ? text.submit : '물 붓기'} onSubmit={onSubmit} />
-        <p className="fine">생일은 이 기기에만 저장돼요. 더 맛있게 고치려고 익명 이용 기록을 남겨요.</p>
+        <p className="fine">생일과 이름은 이 기기에만 저장돼요. 더 맛있게 고치려고 익명 이용 기록을 남겨요.</p>
       </main>
     </div>
   )

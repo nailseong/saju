@@ -3,6 +3,9 @@
 export const FLAVORS = [
   { id: 'me', group: '내 컵', name: '나의 사주', taste: '기본맛', band: '#d93722', band2: '', tint: '' },
   { id: 'year', group: '내 컵', name: '신년운세', taste: '떡국맛', band: '#e3a02f', band2: '', tint: '' },
+  { id: 'stars', group: '내 컵', name: '별자리로 보면', taste: '은하수맛', band: '#6b5bd0', band2: '', tint: '#ddd8f7' },
+  { id: 'ziwei', group: '내 컵', name: '자미두수로 보면', taste: '열두 칸 도시락맛', band: '#8d5bc0', band2: '', tint: '#ecd9f3' },
+  { id: 'name', group: '내 컵', name: '이름이랑 숫자', taste: '비밀 레시피맛', band: '#5aa7a0', band2: '', tint: '#cfeae4' },
   { id: 'match', group: '같이 먹기', name: '친구랑 궁합', taste: '반반맛', band: '#3f86d1', band2: '#ee5a3d', tint: '#ffd9b0' },
   { id: 'lover', group: '같이 먹기', name: '애인이랑 궁합', taste: '커플세트맛', band: '#f07f98', band2: '#d93722', tint: '#ffd0d0' },
   { id: 'idol', group: '같이 먹기', name: '최애랑 궁합', taste: '덕질맛', band: '#8d6be0', band2: '#f07f98', tint: '#e3d8fb' },

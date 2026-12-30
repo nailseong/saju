@@ -11,13 +11,13 @@ import terms from '../data/terms.json'
  *
  * 장소 id는 '나라/지역/도시'다. 예) KR/서울, KR/강원/춘천, US/뉴욕, SE
  */
-export type Place = { id: string; lng: number; tz: string }
-export const KOREA = places.korea as unknown as Record<string, [string, number][]>
-export const WORLD = places.world as unknown as Record<string, [string, number, string][]>
+export type Place = { id: string; lng: number; lat: number; tz: string }
+export const KOREA = places.korea as unknown as Record<string, [string, number, number][]>
+export const WORLD = places.world as unknown as Record<string, [string, number, string, number][]>
 const idOf = (...parts: string[]) => parts.filter(Boolean).join('/')
-const KOREAN: Place[] = Object.entries(KOREA).flatMap(([area, list]) => list.map(([city, lng]) => ({ id: idOf('KR', area, city), lng, tz: 'Asia/Seoul' })))
+const KOREAN: Place[] = Object.entries(KOREA).flatMap(([area, list]) => list.map(([city, lng, lat]) => ({ id: idOf('KR', area, city), lng, lat, tz: 'Asia/Seoul' })))
 const ALL = new Map<string, Place>([
-  ...KOREAN, ...Object.entries(WORLD).flatMap(([c, list]) => list.map(([city, lng, tz]) => ({ id: idOf(c, city), lng, tz }))),
+  ...KOREAN, ...Object.entries(WORLD).flatMap(([c, list]) => list.map(([city, lng, tz, lat]) => ({ id: idOf(c, city), lng, lat, tz }))),
 ].map((p) => [p.id, p]))
 export const DEFAULT_PLACE = 'KR/서울'
 /** 모르는 id면 서울. 예전에 저장된 '춘천', '부산' 같은 이름도 알아본다 */
@@ -101,3 +101,14 @@ export function termsAround(utcSec: number): [number, number] {
   const i = termIndex(utcSec)
   return [terms.at[i], terms.at[i + 1]]
 }
+
+/** 양력 → 음력. 자미두수는 음력 달과 날로 별을 놓는다 */
+export function solarToLunar(date: Ymd): Ymd & { leap: boolean } {
+  const cal = new KoreanLunarCalendar()
+  cal.setSolarDate(date.y, date.m, date.d)
+  const l = cal.getLunarCalendar()
+  return { y: l.year, m: l.month, d: l.day, leap: !!l.intercalation }
+}
+/** 1970-01-01부터 센 날짜 번호 */
+export const dayNoOf = (d: Ymd) => Date.UTC(d.y, d.m - 1, d.d) / 1000 / DAY
+export function dateOfDay(n: number): Ymd { const t = new Date(n * DAY * 1000); return { y: t.getUTCFullYear(), m: t.getUTCMonth() + 1, d: t.getUTCDate() } }
